@@ -14,6 +14,7 @@ const fs    = require("fs");
 const http  = require("http");
 const { spawn } = require("child_process");
 
+const desktopSession = require("node:crypto").randomBytes(32).toString("hex");
 const SG_PORT = 41730;        // dedicated port to avoid clashing with `node .server.js`
 const HEALTH_TIMEOUT_MS = 15_000;
 
@@ -47,7 +48,7 @@ function spawnBackend() {
   const child = spawn(process.execPath, [serverScript], {
     cwd: app.getPath("userData"),
     env: Object.assign({}, process.env, {
-      SG_PORT: String(SG_PORT),
+      SG_PORT: String(SG_PORT), SG_SESSION:desktopSession,
       ELECTRON_RUN_AS_NODE: "1"   // run the backend as plain Node, not Electron
     }),
     stdio: ["ignore", "pipe", "pipe"]
@@ -72,7 +73,7 @@ function waitForBackend() {
   const deadline = Date.now() + HEALTH_TIMEOUT_MS;
   return new Promise((resolve, reject) => {
     const tick = () => {
-      const req = http.get({ hostname: "127.0.0.1", port: SG_PORT, path: "/api/health" }, (res) => {
+      const req = http.get({ hostname: "127.0.0.1", port: SG_PORT, path: "/api/health", headers:{"x-sg-session":desktopSession} }, (res) => {
         if (res.statusCode === 200) { res.resume(); return resolve(); }
         res.resume();
         retry();
@@ -166,6 +167,18 @@ function pickTrayIcon() {
 
 // ─── App lifecycle ─────────────────────────────────────────────────
 app.whenReady().then(async () => {
+  const {session, safeStorage} = require("electron");
+  const origin = "http://127.0.0.1:" + SG_PORT;
+  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    if (details.url.startsWith(origin + "/")) details.requestHeaders["X-SG-Session"] = desktopSession;
+    callback({requestHeaders: details.requestHeaders});
+  });
+  const credentials = require("./server/credentials")(app.getPath("userData"), safeStorage, process.platform === "win32");
+  ipcMain.handle("provider", (event, ...args) => {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
+        new URL(event.senderFrame.url).origin !== origin) return {ok:false,error:"not_allowed"};
+    return credentials(...args);
+  });
   backendCh = spawnBackend();
   if (!backendCh) return;
 

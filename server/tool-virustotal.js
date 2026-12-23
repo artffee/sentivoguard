@@ -2,7 +2,7 @@
 // Looks up SHA-256 hashes against the VirusTotal Files API and returns a
 // per-file verdict aggregated across 70+ commercial AV engines.
 //
-//   - Key stored at ~/.sentivoguard/virustotal-key.txt (chmod 600 best-effort).
+//   - The main process supplies the key for each request.
 //   - In-memory + on-disk LRU cache (24h TTL) keyed by hash.
 //   - Rate limit: 4 req/minute, 500/day for the free tier — enforced client-side.
 
@@ -20,25 +20,6 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;          // 24 hours
 
 function ensureRoot() {
   fs.mkdirSync(ROOT, { recursive: true });
-}
-
-function loadKey() {
-  if (process.env.VIRUSTOTAL_API_KEY) return process.env.VIRUSTOTAL_API_KEY;
-  try { return fs.readFileSync(KEY_FILE, "utf8").trim(); }
-  catch { return ""; }
-}
-
-function saveKey(key) {
-  ensureRoot();
-  fs.writeFileSync(KEY_FILE, (key || "").trim(), { mode: 0o600 });
-}
-
-function clearKey() {
-  try { fs.unlinkSync(KEY_FILE); } catch {}
-}
-
-function hasKey() {
-  return !!loadKey();
 }
 
 // ─── Cache ─────────────────────────────────────────────────────────
@@ -121,14 +102,14 @@ function sha256File(filePath) {
 // ─── API call ──────────────────────────────────────────────────────
 // Uses Node 22's global fetch.
 
-async function lookupHash(sha256) {
+async function lookupHash(sha256, key) {
   if (!sha256 || !/^[a-f0-9]{64}$/i.test(sha256))
     return { ok: false, error: "invalid_hash" };
 
   const cached = cacheGet(sha256);
   if (cached) return { ok: true, cached: true, ...cached };
 
-  const key = loadKey();
+
   if (!key) return { ok: false, error: "no_key" };
 
   const limit = rateAllow();
@@ -140,7 +121,7 @@ async function lookupHash(sha256) {
   try {
     resp = await fetch("https://www.virustotal.com/api/v3/files/" + sha256, {
       method: "GET",
-      headers: { "x-apikey": key }
+      redirect:"error", signal:AbortSignal.timeout(30000), headers: { "x-apikey": key }
     });
   } catch (e) {
     return { ok: false, error: "network", detail: e.message };
@@ -186,7 +167,7 @@ async function lookupHash(sha256) {
 }
 
 // Convenience: hash a local file then look up.
-async function lookupFile(absPath) {
+async function lookupFile(absPath, key) {
   if (!fs.existsSync(absPath)) return { ok: false, error: "not_found" };
   let stat;
   try { stat = fs.statSync(absPath); }
@@ -198,12 +179,11 @@ async function lookupFile(absPath) {
   try { hash = await sha256File(absPath); }
   catch (e) { return { ok: false, error: "hash_failed", detail: e.message }; }
 
-  const r = await lookupHash(hash);
+  const r = await lookupHash(hash, key);
   return Object.assign({ path: absPath, size: stat.size }, r);
 }
 
 module.exports = {
-  loadKey, saveKey, clearKey, hasKey,
   lookupHash, lookupFile,
   rateStatus,
   KEY_FILE

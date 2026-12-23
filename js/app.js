@@ -17,7 +17,7 @@
 
   // Backend health probe — must complete before first view render so views can
   // read SG.backend.isReal() correctly.
-  await SG.backend.probe();
+  await Promise.all([SG.backend.probe(), SG.api.init()]);
   injectBackendBadge();
 
   // Apply stored license (if any) to SG.user before views render.

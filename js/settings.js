@@ -4,16 +4,11 @@ SG.router.register("settings", function (view) {
   const el = SG.el;
 
   const mode    = SG.api.getMode();
-  const hasKey  = !!SG.api.getKey();
-  const masked  = hasKey ? maskKey(SG.api.getKey()) : "";
-
-  const modeLabel =
-    mode === "electron" ? "Electron · secure IPC" :
-    mode === "browser"  ? "Browser · direct fetch" :
-                          "No API key configured";
-  const modeTag =
-    mode === "electron" ? "tag-ok" :
-    mode === "browser"  ? "tag-plus" : "tag-warn";
+  const hasKey = SG.api.hasKey();
+  const masked = "Saved in Windows protected storage";
+  const modeLabel = mode === "electron" ? "Configured" : "Inactive";
+  const modeTag = mode === "electron" ? "tag-ok" : "tag-warn";
+  if (SG.api.warning()) view.append(el("p",{class:"card",role:"alert"},SG.api.warning()));
 
   // ── Nova / API key card ──
   const apiCard = el("div", { class: "card" },
@@ -22,7 +17,7 @@ SG.router.register("settings", function (view) {
         el("h4", { class: "card-title" }, "Nova AI · Anthropic API key"),
         el("p", { class: "card-sub" },
           "Paste your Anthropic API key to enable real Nova responses. " +
-          "Stored locally in this profile. Requests go to Anthropic and may incur charges.")
+          "Requires Windows protected storage. Requests go to Anthropic and may incur charges.")
       ),
       el("span", { class: "tag " + modeTag }, modeLabel)
     ),
@@ -59,8 +54,7 @@ SG.router.register("settings", function (view) {
         ),
         el("div", { class: "tiny muted", style: "margin-top: 6px;" },
           "Get a key at console.anthropic.com → API keys. " +
-          "The browser-mode call uses ", el("span", { class: "mono" }, "anthropic-dangerous-direct-browser-access: true"),
-          " — fine for local prototyping, but production should proxy through your own backend."
+          "Windows protects saved keys for this account. Never share your key."
         )
       )
     ),
@@ -114,8 +108,11 @@ SG.router.register("settings", function (view) {
       const row = document.getElementById("vt-row");
       const tag = document.getElementById("vt-status");
       if (!row || !tag) return;
-      if (r.ok && r.configured) {
-        row.firstChild.textContent = "configured (key stored on backend)";
+      if (!r.ok || r.legacy) {
+        row.firstChild.textContent = r.legacy ? "Legacy plain-text key remains. Replace or remove it." : "Protected storage unavailable";
+        tag.textContent = "REVIEW";
+      } else if (r.configured) {
+        row.firstChild.textContent = "configured (Windows protected storage)";
         tag.className = "tag tag-ok";
         tag.textContent = "READY · " + r.rate.day.used + "/" + r.rate.day.limit + " today";
       } else {
@@ -149,12 +146,14 @@ SG.router.register("settings", function (view) {
     }
     const r = await SG.backend.vtSetKey(v);
     if (!r.ok) { alert("Failed: " + (r.error || "unknown")); return; }
+    await SG.api.refreshVT();
     SG.activity_log.log("ok", "✓", "<b>VirusTotal</b> · API key configured");
     SG.router.go("settings");
   }
   async function clearVtKey() {
     if (!confirm("Remove the VirusTotal API key?")) return;
-    await SG.backend.vtClearKey();
+    if (!(await SG.backend.vtClearKey()).ok) return alert("Could not remove the key.");
+    await SG.api.refreshVT();
     SG.activity_log.log("info", "↓", "<b>VirusTotal</b> · API key removed");
     SG.router.go("settings");
   }
@@ -172,7 +171,7 @@ SG.router.register("settings", function (view) {
       ),
       el("span", {
         class: "tag " + (licInfo.licensed ? "tag-ok" : "tag-warn")
-      }, licInfo.licensed ? capitalize(licInfo.plan) + " · ACTIVE" : "FREE")
+      }, licInfo.licensed ? capitalize(licInfo.plan) + " · LOCAL" : "FREE")
     ),
 
     licInfo.licensed
@@ -182,7 +181,7 @@ SG.router.register("settings", function (view) {
             style: "background: var(--bg-3);"
           },
             el("span", { class: "mono", style: "font-size: 11px;" },
-              SG.store.get("license", {}).token?.slice(0, 32) + "…"),
+              "License saved on this device"),
             el("button", {
               class: "btn btn-sm btn-danger",
               onclick: () => {
@@ -239,11 +238,11 @@ SG.router.register("settings", function (view) {
   // ── Account card ──
   const accountCard = el("div", { class: "card", style: "margin-top: 14px;" },
     el("h4", { class: "card-title" }, "Account"),
-    el("p", { class: "card-sub" }, "Plan and device settings"),
+    el("p", { class: "card-sub" }, "Local license and device settings. Billing and renewal status are not checked."),
     settingRow("Email",        SG.user.email),
-    settingRow("Plan",         SG.user.plan + " · $" + (SG.user.plan === "Plus" ? 49 : SG.user.plan === "Ultimate" ? 99 : SG.user.plan === "Standard" ? 29 : 0) + "/yr"),
+    settingRow("Local plan", SG.user.plan),
     settingRow("Device allowance", SG.user.plan === "Ultimate" ? "Unlimited" : String(SG.user.devices)),
-    settingRow("App version",  "2.2.0-beta.2"),
+    settingRow("App version",  "2.3.0-beta.1"),
 
     el("div", { style: "display:flex; gap:8px; margin-top: 14px;" },
       el("button", { class: "btn btn-ghost" }, "Manage billing"),
@@ -293,19 +292,19 @@ SG.router.register("settings", function (view) {
   function hideEditor() {
     document.getElementById("apikey-editor").classList.add("hidden");
   }
-  function saveKey() {
+  async function saveKey() {
     const v = document.getElementById("apikey-input").value.trim();
     if (!v) return;
     if (!v.startsWith("sk-ant-")) {
       if (!confirm("That doesn't look like an Anthropic key (expected prefix sk-ant-…). Save anyway?")) return;
     }
-    SG.api.setKey(v);
+    if (!await SG.api.setKey(v)) return alert("Could not save with Windows protected storage.");
     SG.activity_log.log("ok", "✓", "<b>Settings</b> · Anthropic API key configured");
     SG.router.go("settings");
   }
-  function clearKey() {
+  async function clearKey() {
     if (!confirm("Remove the saved API key? Nova will be unavailable until configured.")) return;
-    SG.api.clearKey();
+    if (!await SG.api.clearKey()) return alert("Could not remove the key.");
     SG.activity_log.log("info", "↓", "<b>Settings</b> · Anthropic API key removed");
     SG.router.go("settings");
   }
@@ -320,7 +319,7 @@ SG.router.register("settings", function (view) {
     SG.router.go("settings");
   }
   function confirmFull() {
-    if (!confirm("Wipe ALL local SentivoGuard state — vault, VPN preferences, Nova history, settings? This cannot be undone.")) return;
+    if (!confirm("Reset app preferences and history (provider keys are managed separately) — vault, VPN preferences, Nova history, settings? This cannot be undone.")) return;
     SG.store.reset();
     location.reload();
   }
@@ -338,9 +337,5 @@ SG.router.register("settings", function (view) {
       el("div", { class: "qs-card-label" }, label),
       el("div", { class: "qs-card-value", style: "font-size: 18px; margin-top: 4px;" }, value)
     );
-  }
-  function maskKey(k) {
-    if (k.length <= 10) return k;
-    return k.slice(0, 10) + "…" + k.slice(-4);
   }
 }, { title: "Settings", sub: "API key · plan · local data" });

@@ -7,10 +7,11 @@ contextBridge.exposeInMainWorld("sentivo", {
   // True when running inside Electron (the renderer can short-circuit
   // browser-only fallbacks).
   isElectron: true,
+  provider: (action,name,data) => ipcRenderer.invoke("provider",action,name,data),
 
   // Nav events from the tray menu (Run Quick Scan / Open Quarantine).
   onNav: (cb) => ipcRenderer.on("nav", (_e, route) => cb(route)),
 
   platform:   process.platform,
-  appVersion: "2.2.0-beta.2"
+  appVersion: "2.3.0-beta.1"
 });

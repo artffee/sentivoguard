@@ -26,7 +26,7 @@ const { scanDocker }    = require("./server/scanner-docker");
 const { scanExtension } = require("./server/scanner-extension");
 const { scanDisk, quickScanPaths } = require("./server/scanner-disk");
 const Q   = require("./server/quarantine");
-const VT  = require("./server/tool-virustotal");
+
 const W   = require("./server/tool-watcher");
 const L   = require("./server/license");
 const OS_ = require("./server/tool-os");
@@ -96,7 +96,7 @@ async function api(req, res, pathname) {
         ok:       true,
         platform: process.platform,
         node:     process.version,
-        version:  "2.2.0-beta.2",
+        version:  "2.3.0-beta.1",
         capabilities: {
           connections:      process.platform === "win32",
           clean:            true,
@@ -239,34 +239,6 @@ async function api(req, res, pathname) {
       return;
     }
 
-    // ── VirusTotal ──────────────────────────────────────────────
-    if (pathname === "/api/virustotal/status" && req.method === "GET") {
-      return json(res, 200, {
-        ok: true,
-        configured: VT.hasKey(),
-        rate: VT.rateStatus()
-      });
-    }
-
-    if (pathname === "/api/virustotal/key" && req.method === "POST") {
-      const body = await readJson(req);
-      if (typeof body.key !== "string") return json(res, 400, { ok: false, error: "missing_key" });
-      VT.saveKey(body.key);
-      return json(res, 200, { ok: true, configured: VT.hasKey() });
-    }
-
-    if (pathname === "/api/virustotal/key" && req.method === "DELETE") {
-      VT.clearKey();
-      return json(res, 200, { ok: true });
-    }
-
-    if (pathname === "/api/virustotal/lookup" && req.method === "POST") {
-      const body = await readJson(req);
-      if (body.sha256) return json(res, 200, await VT.lookupHash(body.sha256));
-      if (body.path)   return json(res, 200, await VT.lookupFile(body.path));
-      return json(res, 400, { ok: false, error: "missing_sha256_or_path" });
-    }
-
     // ── Quarantine ──────────────────────────────────────────────
     if (pathname === "/api/quarantine" && req.method === "GET") {
       return json(res, 200, Q.list());
@@ -373,7 +345,11 @@ function serveStatic(req, res, pathname) {
 
 // ─── Server ─────────────────────────────────────────────────────────
 
+const desktopSession = process.env.SG_SESSION;
+delete process.env.SG_SESSION;
 http.createServer((req, res) => {
+  if (desktopSession && req.headers["x-sg-session"] !== desktopSession)
+    return send(res,403,{},"Desktop session required");
   const host = req.headers.host;
   if (![HOST + ":" + PORT, "localhost:" + PORT].includes(host) ||
       (req.headers.origin && req.headers.origin !== "http://" + host) ||
@@ -398,6 +374,6 @@ http.createServer((req, res) => {
   console.log("  GET  /api/scan/disk/preset     (returns the quick-scan path list)");
   console.log("  POST /api/scan/disk            {quick:true|target:'<path>'}  — NDJSON stream");
   console.log("  GET  /api/quarantine           (list)  · POST quarantine/restore/delete");
-  console.log("  GET  /api/virustotal/status    · POST /api/virustotal/lookup {sha256|path}");
+
   console.log("  GET  /api/realtime/events      (SSE stream of file events)");
 });

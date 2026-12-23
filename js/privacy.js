@@ -22,7 +22,17 @@
       const h = (en, bul) => el("h3", {class:"card-title"}, t(en, bul));
       document.getElementById("page-title").textContent = t("Privacy Center", "Поверителност");
       document.getElementById("page-sub").textContent = t("This desktop profile", "Този профил на компютъра");
+      const checks = [
+        [active, t("Private mode on", "Поверителен режим"), t("Turn on private mode below", "Включете режима по-долу")],
+        [!SG.store.hasSavedHistory(), t("No local activity, scan or chat history", "Няма локална история"), t("Saved history remains. Review before clearing below", "Има история. Прегледайте я преди изчистване")],
+        [!SG.api.warning(), t("Protected key storage ready", "Защитеното хранилище е готово"), t("Review key storage in Settings", "Проверете ключовете в Settings")]
+      ];
+      const score = checks.filter(c=>c[0]).length;
       view.replaceChildren(
+        card(h("Privacy score · "+score+"/3", "Оценка на поверителността · "+score+"/3"),
+          p("Three checks for this app only. Your computer and network are outside this score.", "Три проверки само за приложението. Компютърът и мрежата са извън оценката."),
+          checks.map(([pass,yes,no])=>el("p",{style:"margin:9px 0"},pass ? "✓  "+yes : "○  "+no)),
+          el("button",{class:"btn btn-ghost",onclick:()=>SG.router.go("settings")},t("Review settings","Настройки"))),
         card(el("div",{class:"between"},
           h("Private mode", "Поверителен режим"),
           el("button",{class:"btn btn-ghost", id:"privacy-lang",onclick:()=>{

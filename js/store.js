@@ -21,6 +21,7 @@ SG.store = (function () {
   }
 
   const historyKeys = new Set(["novaHistory", "activity", "lastCompletedScan"]);
+  function hasSavedHistory() { return !!(data.activity?.length || data.novaHistory?.length || data.lastCompletedScan); }
   function privateMode() { return data.privateMode === true; }
 
   function flush() {
@@ -47,6 +48,7 @@ SG.store = (function () {
 
   return {
     privateMode,
+    hasSavedHistory,
     clearHistory() {
       historyKeys.forEach(key => delete data[key]);
       return flush();

@@ -188,30 +188,11 @@ SG.backend = (function () {
     },
 
     // ── VirusTotal ──
-    async vtStatus() {
-      if (!state.available) return { ok: false, error: "no_backend" };
-      return call("/api/virustotal/status", { method: "GET" });
-    },
-    async vtSetKey(key) {
-      if (!state.available) return { ok: false, error: "no_backend" };
-      return call("/api/virustotal/key", {
-        method:  "POST",
-        headers: { "content-type": "application/json" },
-        body:    JSON.stringify({ key })
-      });
-    },
-    async vtClearKey() {
-      if (!state.available) return { ok: false, error: "no_backend" };
-      return call("/api/virustotal/key", { method: "DELETE" });
-    },
+    vtStatus: () => SG.api.provider("status","vt"),
+    vtSetKey: key => SG.api.provider("save","vt",key),
+    vtClearKey: () => SG.api.provider("remove","vt"),
     async vtLookup(arg) {
-      if (SG.store.privateMode()) return {ok:false, error:"private_mode"};
-      if (!state.available) return { ok: false, error: "no_backend" };
-      return call("/api/virustotal/lookup", {
-        method:  "POST",
-        headers: { "content-type": "application/json" },
-        body:    JSON.stringify(typeof arg === "string" ? { sha256: arg } : arg)
-      });
+      return SG.api.provider("request","vt",typeof arg === "string" ? {sha256:arg} : arg);
     },
 
     async verifyLicense(token) {
