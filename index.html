@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SentivoGuard — Complete Privacy & Security Suite</title>
+  <title>SentivoGuard — Windows Beta</title>
   <link rel="stylesheet" href="styles/main.css" />
   <link rel="stylesheet" href="styles/dashboard.css" />
   <link rel="stylesheet" href="styles/tools.css" />
@@ -19,7 +19,7 @@
         </div>
         <div class="brand-text">
           <h1>SentivoGuard</h1>
-          <span class="brand-sub">Plus · v2.1</span>
+          <span class="brand-sub">v2.2.0-beta.1</span>
         </div>
       </div>
 
@@ -27,17 +27,18 @@
         <div class="nav-section">Overview</div>
         <a class="nav-item active" data-route="dashboard">
           <span class="nav-icon">▦</span> Dashboard
-          <span class="nav-badge">14</span>
+          
         </a>
 
         <div class="nav-section">Security</div>
+        <a class="nav-item" data-route="linkcheck"><span class="nav-icon">↗</span> Link Check</a>
         <a class="nav-item" data-route="diskscan">
           <span class="nav-icon">⌖</span> Disk Scan
-          <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">REAL</span>
+          
         </a>
         <a class="nav-item" data-route="quarantine">
           <span class="nav-icon">⚓</span> Quarantine
-          <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">FIX</span>
+          
         </a>
         <a class="nav-item" data-route="instinct">
           <span class="nav-icon">◈</span> Instinct Scanner
@@ -88,7 +89,7 @@
         <div class="nav-section">AI</div>
         <a class="nav-item" data-route="nova">
           <span class="nav-icon">★</span> Nova AI
-          <span class="nav-badge plus">PLUS</span>
+          
         </a>
 
         <div class="nav-section">App</div>
@@ -101,8 +102,8 @@
         <div class="user-card">
           <div class="user-avatar">U</div>
           <div class="user-meta">
-            <div class="user-name">usivaylo@gmail.com</div>
-            <div class="user-plan">Plus · 5 devices</div>
+            <div class="user-name">Local profile</div>
+            <div class="user-plan">Checking plan</div>
           </div>
         </div>
       </div>
@@ -113,18 +114,16 @@
       <header class="topbar">
         <div class="topbar-left">
           <h2 id="page-title">Dashboard</h2>
-          <span id="page-sub" class="page-sub">All systems operational</span>
+          <span id="page-sub" class="page-sub">Starting…</span>
         </div>
         <div class="topbar-right">
           <button class="btn btn-ghost" id="quick-scan">
-            <span>◈</span> Quick Scan
+            <span>◈</span> Disk Scan
           </button>
           <button class="btn btn-primary" id="open-nova">
             <span>★</span> Ask Nova
           </button>
-          <div class="status-pill status-ok">
-            <span class="status-dot"></span> Protected
-          </div>
+          
         </div>
       </header>
 
@@ -139,7 +138,7 @@
         <div class="nova-avatar">★</div>
         <div>
           <div class="nova-name">Nova</div>
-          <div class="nova-status"><span class="status-dot"></span> Online · Claude Sonnet 4</div>
+          <div class="nova-status"><span class="status-dot"></span> Checking configuration</div>
         </div>
       </div>
       <div class="nova-actions">
@@ -153,7 +152,7 @@
     <div id="nova-chips" class="nova-chips">
       <button class="chip">What does Instinct Scanner check for?</button>
       <button class="chip">Explain CAUTION verdicts</button>
-      <button class="chip">Is my VPN actually working?</button>
+      <button class="chip">How do I review a suspicious link?</button>
       <button class="chip">How do I quarantine an npm package?</button>
       <button class="chip">Recommend a strong password setup</button>
       <button class="chip">What ports should I block on my firewall?</button>
@@ -165,7 +164,7 @@
       <button type="submit" class="nova-send" id="nova-send" title="Send">▶</button>
     </form>
     <div class="nova-foot">
-      Tokens this month: <span id="nova-tokens">12,840</span> / 1,000,000 · Plus
+      Local usage estimate: <span id="nova-tokens">0</span> tokens
     </div>
   </div>
 
@@ -178,6 +177,7 @@
   <script src="js/activity.js"></script>
   <script src="js/realtime.js"></script>
   <script src="js/router.js"></script>
+  <script src="js/linkcheck.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/diskscan.js"></script>
   <script src="js/quarantine.js"></script>

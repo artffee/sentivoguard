@@ -13,7 +13,7 @@
 const http = require("http");
 const fs   = require("fs");
 const path = require("path");
-const url  = require("url");
+
 
 const { getConnections } = require("./server/tool-netstat");
 const { scan: cleanScan, clean: cleanRun } = require("./server/tool-clean");
@@ -53,9 +53,6 @@ const TYPES = {
 
 function send(res, status, headers, body) {
   res.writeHead(status, Object.assign({
-    "access-control-allow-origin":  "*",
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type"
   }, headers));
   res.end(body);
 }
@@ -99,7 +96,7 @@ async function api(req, res, pathname) {
         ok:       true,
         platform: process.platform,
         node:     process.version,
-        version:  "2.1.0",
+        version:  "2.2.0-beta.1",
         capabilities: {
           connections:      process.platform === "win32",
           clean:            true,
@@ -225,7 +222,6 @@ async function api(req, res, pathname) {
         "cache-control":              "no-cache",
         "connection":                 "keep-alive",
         "x-accel-buffering":          "no",
-        "access-control-allow-origin": "*"
       });
       // Initial hello + recent backlog so the UI has context immediately.
       res.write("data: " + JSON.stringify({ type: "hello", status: W.status() }) + "\n\n");
@@ -328,7 +324,6 @@ async function api(req, res, pathname) {
         "content-type":               "application/x-ndjson",
         "cache-control":              "no-cache",
         "x-accel-buffering":          "no",
-        "access-control-allow-origin": "*"
       });
 
       const opts = {
@@ -366,8 +361,10 @@ async function api(req, res, pathname) {
 
 function serveStatic(req, res, pathname) {
   if (pathname === "/" || pathname === "") pathname = "/index.html";
-  const file = path.join(ROOT, decodeURIComponent(pathname));
-  if (!file.startsWith(ROOT)) return send(res, 403, {}, "Forbidden");
+  if (!/^\/(?:index\.html|(?:styles|js|assets)\/[a-zA-Z0-9_-]+\.(?:css|js|png|ico|svg))$/.test(pathname)) {
+    return send(res, 404, {}, "Not found");
+  }
+  const file = path.join(ROOT, pathname);
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, {}, "Not found: " + pathname);
     send(res, 200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }, data);
@@ -377,8 +374,17 @@ function serveStatic(req, res, pathname) {
 // ─── Server ─────────────────────────────────────────────────────────
 
 http.createServer((req, res) => {
-  const u = url.parse(req.url || "/");
-  const pathname = u.pathname || "/";
+  const host = req.headers.host;
+  if (![HOST + ":" + PORT, "localhost:" + PORT].includes(host) ||
+      (req.headers.origin && req.headers.origin !== "http://" + host) ||
+      (req.headers["sec-fetch-site"] && !["none", "same-origin"].includes(req.headers["sec-fetch-site"]))) {
+    return send(res, 403, {}, "Local app requests only");
+  }
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  let pathname;
+  try { pathname = new URL(req.url || "/", "http://" + host).pathname; }
+  catch { return send(res, 400, {}, "Invalid request"); }
   if (pathname.startsWith("/api/")) return api(req, res, pathname);
   serveStatic(req, res, pathname);
 }).listen(PORT, HOST, () => {

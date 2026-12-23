@@ -34,11 +34,14 @@ SG.license = (function () {
       SG.user.novaTokensLimit = lic.tier?.novaTokens || SG.user.novaTokensLimit;
       SG.user.licensed = true;
     } else {
+      SG.user.email = "";
+      SG.user.novaTokensLimit = 0;
       SG.user.plan     = "Free";
       SG.user.devices  = 1;
       SG.user.licensed = false;
     }
     SG.persist("user");
+    document.dispatchEvent(new CustomEvent("sg:plan"));
   }
 
   async function activate(token) {

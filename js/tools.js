@@ -185,7 +185,7 @@ placeholders.forEach(p => {
     const isReal = p.real && SG.backend && SG.backend.isReal();
     let statusTag = null;
     if (p.comingSoon)        statusTag = el("span", { class: "tag tag-warn" }, "COMING SOON");
-    else if (isReal)         statusTag = el("span", { class: "tag tag-ok" },   "REAL · LIVE");
+    else if (isReal)         statusTag = el("span", { class: "tag tag-ok" },   "SERVICE ONLINE");
     else if (p.real)         statusTag = el("span", { class: "tag" },          "BACKEND OFFLINE");
     else if (p.tier === "Ultimate")
                               statusTag = el("span", { class: "tag tag-ult" }, "ULTIMATE ONLY");
@@ -196,7 +196,7 @@ placeholders.forEach(p => {
         el("div", {
           class: "qs-card-value",
           style: "font-size: 18px; margin-top: 4px;"
-        }, v)
+        }, "—")
       )
     );
 
@@ -213,12 +213,7 @@ placeholders.forEach(p => {
             )
           ),
           el("div", { class: "row" },
-            statusTag,
-            el("button", {
-              class: p.comingSoon ? "btn btn-ghost" : "btn btn-primary",
-              disabled: p.comingSoon ? "disabled" : null
-            }, p.comingSoon ? "Notify me" :
-                p.tier === "Ultimate" ? "Upgrade to Ultimate" : "Configure")
+            statusTag
           )
         )
       ),
@@ -226,12 +221,12 @@ placeholders.forEach(p => {
     );
 
     // If this tool has a real backend fetcher, hit it after mount and replace
-    // the cell values with live data. Errors fall back to the placeholder.
+    // the cell values with live data. Unavailable data remains blank.
     if (isReal && typeof p.realFetch === "function") {
       (async () => {
         try {
           const live = await p.realFetch();
-          if (!live || !Array.isArray(live)) return;
+          if (!Array.isArray(live)) throw new Error("No measurements");
           const cells = document.querySelectorAll("#tool-cells-" + p.id + " .qs-card-value");
           live.forEach(([k, v], i) => {
             const labelEl = cells[i]?.previousElementSibling;
@@ -239,7 +234,7 @@ placeholders.forEach(p => {
             if (cells[i]) cells[i].textContent = v;
           });
         } catch (e) {
-          console.error("[tool] " + p.id + " realFetch failed:", e);
+          if (statusTag) { statusTag.textContent = "DATA UNAVAILABLE"; statusTag.className = "tag tag-warn"; }
         }
       })();
     }
@@ -254,19 +249,12 @@ SG.router.register("nova", function (view) {
   view.append(
     el("div", { class: "placeholder" },
       el("div", { class: "placeholder-icon" }, "★"),
-      el("h3", {}, "Nova AI is ready"),
-      el("p", {},
-        "Ask Nova anything about cybersecurity, threats, scan results, or any of the 14 SentivoGuard tools. " +
-        "The chat panel is open at the bottom-right."),
-      el("div", { class: "tag-row" },
-        el("span", { class: "tag tag-plus" }, "PLUS · 1M tokens / mo"),
-        el("span", { class: "tag" }, "Claude Sonnet 4"),
-        el("span", { class: "tag" }, "Streaming responses")
-      ),
+      el("h3", {}, "Nova AI"),
+      el("p", {}, SG.api.getMode() === "mock" ? "No provider configured. Use Settings to configure Nova." : "Your messages are sent to the configured provider."),
       el("button", {
         class: "btn btn-primary",
         onclick: () => SG.nova.open()
       }, "Open Nova")
     )
   );
-}, { title: "Nova AI", sub: "Voice-capable AI security assistant · Plus tier" });
+}, { title: "Nova AI", sub: "Optional AI assistant" });

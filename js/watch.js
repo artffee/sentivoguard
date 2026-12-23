@@ -1,13 +1,12 @@
 // SentivoWatch — real-time network monitor view.
-// Pulls real per-process TCP connections from /api/connections; falls back to
-// mock list (SG.connections) if the backend is unreachable.
+// Only display measured results.
 
 SG.router.register("watch", function (view) {
   const el = SG.el;
 
   const realBadge = SG.backend.isReal()
     ? el("span", { class: "tag tag-ok" }, "REAL · " + (SG.backend.state.platform || "?"))
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE");
+    : el("span", { class: "tag tag-warn" }, "OFFLINE");
 
   // Layout: stats row + table + refresh control
   const statsRow = el("div", { class: "tool-grid-3", id: "watch-stats" });
@@ -56,25 +55,17 @@ SG.router.register("watch", function (view) {
     const status = document.getElementById("watch-status");
     if (status && !quiet) status.textContent = "loading…";
 
-    let conns;
-    let source = "mock";
-
-    if (SG.backend.isReal()) {
-      const r = await SG.backend.getConnections();
-      if (r.ok && Array.isArray(r.connections)) {
-        conns = r.connections;
-        source = r.source || "real";
-      } else {
-        conns = SG.connections;
-        source = "mock (backend error: " + (r.error || "unknown") + ")";
-      }
-    } else {
-      conns = SG.connections;
+    const r = SG.backend.isReal() ? await SG.backend.getConnections().catch(() => null) : null;
+    if (!table.isConnected) return;
+    if (!r?.ok || !Array.isArray(r.connections)) {
+      status.textContent = "Connection data unavailable";
+      statsRow.replaceChildren();
+      table.querySelectorAll(".conn-row:not(.head)").forEach(row => row.remove());
+      return;
     }
-
-    if (status) status.textContent = source;
-    renderTable(conns);
-    renderStats(conns);
+    status.textContent = r.source || "Local service";
+    renderTable(r.connections);
+    renderStats(r.connections);
   }
 
   function renderStats(conns) {
@@ -85,7 +76,7 @@ SG.router.register("watch", function (view) {
     out.append(
       statCard("◉ Active connections", String(conns.length), "across " + procs + " processes"),
       statCard("⊘ Flagged outbound",   String(flagged),       "heuristic"),
-      statCard("◐ Source",              SG.backend.isReal() ? "Real" : "Mock", SG.backend.state.platform || "—")
+      statCard("◐ Source",              SG.backend.isReal() ? "Local" : "Offline", SG.backend.state.platform || "—")
     );
   }
 
@@ -97,7 +88,7 @@ SG.router.register("watch", function (view) {
     if (!conns.length) {
       table.appendChild(
         el("div", {
-          class: "muted",
+          class: "conn-row muted",
           style: "padding: 20px; text-align: center; font-size: 12px;"
         }, "No active connections.")
       );

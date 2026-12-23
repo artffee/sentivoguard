@@ -45,7 +45,7 @@ function spawnBackend() {
   }
 
   const child = spawn(process.execPath, [serverScript], {
-    cwd: __dirname,
+    cwd: app.getPath("userData"),
     env: Object.assign({}, process.env, {
       SG_PORT: String(SG_PORT),
       ELECTRON_RUN_AS_NODE: "1"   // run the backend as plain Node, not Electron
@@ -107,21 +107,24 @@ function createWindow() {
     }
   });
 
+  win.webContents.on("will-navigate", (event, destination) => {
+    if (new URL(destination).origin !== "http://127.0.0.1:" + SG_PORT) event.preventDefault();
+  });
   win.loadURL("http://127.0.0.1:" + SG_PORT + "/");
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (/^https:\/\//i.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
 
   // Closing the window minimises to tray on Windows; explicit Quit exits.
   win.on("close", (e) => {
-    if (!quitting && process.platform === "win32") {
+    if (!quitting && tray && process.platform === "win32") {
       e.preventDefault();
       win.hide();
       if (tray) tray.displayBalloon({
         title:   "SentivoGuard is still running",
-        content: "Real-time protection stays active. Right-click the tray icon to quit."
+        content: "SentivoGuard is still running. Right-click the tray icon to quit."
       });
     }
   });
@@ -134,11 +137,11 @@ function createTray() {
   try { tray = new Tray(iconPath); }
   catch (e) { console.warn("Could not create tray:", e.message); return; }
 
-  tray.setToolTip("SentivoGuard · Real-time protection active");
+  tray.setToolTip("SentivoGuard · Open dashboard");
 
   const menu = Menu.buildFromTemplate([
     { label: "Open SentivoGuard", click: () => { if (win) { win.show(); win.focus(); } } },
-    { label: "Run Quick Scan",    click: () => { if (win) { win.show(); win.webContents.send("nav", "diskscan"); } } },
+    { label: "Open Disk Scan",    click: () => { if (win) { win.show(); win.webContents.send("nav", "diskscan"); } } },
     { label: "Open Quarantine",   click: () => { if (win) { win.show(); win.webContents.send("nav", "quarantine"); } } },
     { type: "separator" },
     { label: "Quit", click: () => { quitting = true; app.quit(); } }
@@ -189,7 +192,7 @@ app.on("will-quit", () => {
 app.on("window-all-closed", () => {
   // On Windows the window-close handler hides instead of closing, so this
   // event only fires on actual quit. On macOS, follow the dock convention.
-  if (process.platform !== "darwin" && quitting) app.quit();
+  if (process.platform !== "darwin" && (quitting || !tray)) app.quit();
 });
 
 app.on("activate", () => {

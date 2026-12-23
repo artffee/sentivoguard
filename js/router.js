@@ -8,7 +8,7 @@ SG.router = {
   },
 
   go(name) {
-    if (!this.routes[name]) name = "dashboard";
+    if (!Object.hasOwn(this.routes, name)) name = "dashboard";
     this.current = name;
     const { render, meta } = this.routes[name];
     document.getElementById("page-title").textContent = meta.title || name;
@@ -20,6 +20,8 @@ SG.router = {
     });
 
     const view = document.getElementById("view");
+    this.cleanup?.();
+    this.cleanup = null;
     view.innerHTML = "";
     render(view);
     view.scrollTop = 0;

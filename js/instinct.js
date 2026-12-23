@@ -1,28 +1,23 @@
-// Instinct Scanner view — 7 scanners, real backend for npm + folder, mock for the rest.
-
+// Do not replay sample results when the local service is unavailable.
 SG.router.register("instinct", function (view) {
   const el = SG.el;
-
-  // Header summary card
-  const realBadge = SG.backend.isReal()
-    ? el("span", { class: "tag tag-ok" }, "BACKEND CONNECTED")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE — open via http://127.0.0.1:4173");
-
+  const REAL_IDS = new Set(SG.scanners.map(s => s.id));
+  const realBadge = el("span", { class: "tag" }, SG.backend.isReal() ? "Service online" : "Service offline");
   const summary = el("div", { class: "card", style: "margin-bottom: 16px;" },
     el("div", { class: "between" },
       el("div", {},
         el("div", { class: "caps muted" }, "Instinct v2 · Security Engine"),
         el("h3", { style: "margin: 4px 0 6px; font-size: 18px;" },
-          "7-Scanner parallel AI engine"),
+          "Package and folder checks"),
         el("div", { class: "muted", style: "font-size: 12.5px;" },
-          "npm and folder scanners hit the real backend. Pip / GitHub / Gem / Docker / Extension still mock for now.")
+          "Enter a target before running a check. Remote package checks may use the network.")
       ),
       el("div", { class: "row" },
         realBadge,
         el("button", {
           class: "btn btn-primary",
           onclick: () => runAll()
-        }, "▶ Scan All")
+        }, "▶ Scan entered targets")
       )
     )
   );
@@ -46,7 +41,7 @@ SG.router.register("instinct", function (view) {
     el("div", { class: "terminal", id: "terminal" },
       el("div", { class: "terminal-line t-dim" },
         "[•] Instinct v2 · Ready · Pick a scanner. " +
-        (SG.backend.isReal() ? "Real backend online." : "Mock mode (no backend)."))
+        (SG.backend.isReal() ? "Real backend online." : "Service offline."))
     )
   );
 
@@ -54,7 +49,7 @@ SG.router.register("instinct", function (view) {
   const findingsWrap = el("div", {},
     el("div", { class: "section-head" },
       el("h3", {}, "Recent findings · Quarantine"),
-      el("span", { class: "section-action" }, "Open quarantine folder →")
+      el("button", { class: "btn btn-ghost", onclick: () => SG.router.go("quarantine") }, "View quarantine")
     ),
     el("div", { class: "findings", id: "findings" },
       el("div", {
@@ -67,9 +62,6 @@ SG.router.register("instinct", function (view) {
   view.append(summary, scannerGrid, terminalWrap, findingsWrap);
 
   // ── helpers ───────────────────────────────────────────────────────
-  // All 7 scanners are now real-backed when the backend is online.
-  const REAL_IDS = new Set(["npm", "folder", "pip", "gem", "github", "docker", "ext"]);
-
   function dispatchScan(id, target) {
     switch (id) {
       case "npm":    return SG.backend.scanNpm(target);
@@ -103,36 +95,33 @@ SG.router.register("instinct", function (view) {
         el("input", {
           type: "text",
           id: "input-" + s.id,
-          value: SG.scanDefaults[s.id] || ""
+          placeholder: "Enter target"
         })
       )
     );
   }
 
   function runScanner(s) {
-    const target = document.getElementById("input-" + s.id).value || SG.scanDefaults[s.id];
+    const target = document.getElementById("input-" + s.id).value.trim();
+    if (!target) return alert("Enter a target first.");
     document.getElementById("scan-target").textContent = "$ instinct " + s.id + " " + target;
 
     if (SG.backend.isReal() && REAL_IDS.has(s.id)) {
       runReal(s, target);
     } else {
-      streamScript(s.id, null, target);
+      alert("Local service unavailable. No scan ran.");
     }
   }
 
   function runAll() {
     document.getElementById("scan-target").textContent = "$ instinct scan-all";
-    const ids = SG.scanners.map(s => s.id);
-    let i = 0;
+    const jobs = SG.scanners.map(s => [s, document.getElementById("input-" + s.id).value.trim()]).filter(job => job[1]);
+    if (!jobs.length) return alert("Enter at least one target first.");
     const next = () => {
-      if (i >= ids.length) return;
-      const s = SG.scanners[i];
-      const target = document.getElementById("input-" + s.id).value || SG.scanDefaults[s.id];
-      if (SG.backend.isReal() && REAL_IDS.has(s.id)) {
-        runReal(s, target, () => { i++; setTimeout(next, 350); });
-      } else {
-        streamScript(s.id, () => { i++; setTimeout(next, 350); }, target);
-      }
+      if (!jobs.length || !view.contains(terminalWrap)) return;
+      if (!SG.backend.isReal()) return alert("Local service unavailable. Remaining checks stopped.");
+      const [scanner, target] = jobs.shift();
+      runReal(scanner, target, () => setTimeout(next, 350));
     };
     next();
   }
@@ -228,48 +217,10 @@ SG.router.register("instinct", function (view) {
             el("span", { class: "muted tiny" }, "[" + f.category.replace(/_/g, " ") + "]")
           ),
           el("div", { class: "row" },
-            el("span", { class: "finding-loc" }, f.line ? f.file + ":" + f.line : f.file),
-            el("button", { class: "btn btn-sm btn-ghost", style: "margin-left:10px;" }, "Quarantine")
+            el("span", { class: "finding-loc" }, f.line ? f.file + ":" + f.line : f.file)
           )
         )
       );
-    });
-  }
-
-  // ── MOCK streamed run ─────────────────────────────────────────────
-  function streamScript(id, done, target) {
-    const term = document.getElementById("terminal");
-    term.innerHTML = "";
-    addLine(term, "info",  "$ instinct " + id + " " + (target || SG.scanDefaults[id] || ""));
-    addLine(term, "dim",   "─".repeat(54));
-    addLine(term, "warn",  "[!] mock mode — backend offline; replaying canned output");
-
-    const slot = document.getElementById("scan-verdict-slot");
-    slot.innerHTML = "";
-
-    const lines = SG.scanScripts[id] || [];
-    let t = 0;
-    lines.forEach((line, idx) => {
-      t += line.d;
-      setTimeout(() => {
-        if (line.l) addLine(term, line.t, line.l);
-        if (idx === lines.length - 1) {
-          const v = lines[lines.length - 1].t;
-          const cls = v === "ok" ? "v-clean" : v === "warn" ? "v-caution" : "v-suspicious";
-          const text = v === "ok" ? "CLEAN" : v === "warn" ? "CAUTION" : "SUSPICIOUS";
-          slot.innerHTML = "";
-          slot.appendChild(el("span", { class: "verdict " + cls }, "● " + text));
-
-          const scanner = SG.scanners.find(s => s.id === id);
-          const scannerName = scanner ? scanner.name : id;
-          const aType = v === "ok" ? "ok" : v === "warn" ? "warn" : "danger";
-          const aIcon = v === "ok" ? "✓" : v === "warn" ? "!" : "X";
-          SG.activity_log.log(aType, aIcon,
-            "<b>Instinct · " + scannerName + "</b> · MOCK · " + text);
-
-          if (done) done();
-        }
-      }, t);
     });
   }
 
@@ -287,5 +238,5 @@ SG.router.register("instinct", function (view) {
 
 }, {
   title: "Instinct Scanner",
-  sub: "npm + folder run real backend scans · pip / github / gem / docker / extension are mock"
+  sub: "Checks require the local service"
 });

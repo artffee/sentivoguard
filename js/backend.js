@@ -14,7 +14,7 @@ SG.backend = (function () {
 
   async function probe() {
     try {
-      const r = await fetch("/api/health", { method: "GET" });
+      const r = await fetch("/api/health", { method: "GET", cache: "no-store", signal: AbortSignal.timeout(4500) });
       if (!r.ok) throw new Error("http_" + r.status);
       const j = await r.json();
       state = {

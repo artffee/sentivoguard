@@ -28,7 +28,7 @@ SG.router.register("diskscan", function (view) {
   // ── UI ────────────────────────────────────────────────────────────
   const realBadge = SG.backend.isReal()
     ? el("span", { class: "tag tag-ok" }, "BACKEND CONNECTED")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE — open via http://127.0.0.1:4173");
+    : el("span", { class: "tag tag-warn" }, "Local service offline");
 
   const heroCard = el("div", { class: "card", style: "margin-bottom: 14px;" },
     el("div", { class: "between" },
@@ -366,6 +366,11 @@ SG.router.register("diskscan", function (view) {
     handle.promise.then(() => finish(false));
 
     function onEvent(ev) {
+      if (ev.type === "complete" && !ev.aborted && ev.stats?.filesScanned > 0) {
+        SG.store.set("lastCompletedScan", {at: Date.now(), files: ev.stats.filesScanned, findings: ev.stats.findingsCount ?? findings.length});
+        document.dispatchEvent(new CustomEvent("sg:scan-summary"));
+      }
+      if (!controls.isConnected) return;
       switch (ev.type) {
         case "start":
           document.getElementById("progress-title").textContent =
@@ -382,6 +387,11 @@ SG.router.register("diskscan", function (view) {
           break;
         case "complete":
           stats = ev.stats;
+          if (ev.aborted || !stats.filesScanned) {
+            document.getElementById("progress-title").textContent = ev.aborted ? "Cancelled" : "No files scanned. Check the selected path.";
+            finish(true);
+            break;
+          }
           document.getElementById("files-scanned").textContent =
             (ev.stats.filesScanned || 0).toLocaleString();
           document.getElementById("findings-count").textContent = String(findings.length);

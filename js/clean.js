@@ -1,5 +1,5 @@
 // SentivoClean — real cache enumeration + safe deletion via /api/clean.
-// Falls back to mock category list when no backend.
+// Only offer measured categories.
 
 SG.router.register("clean", function (view) {
   const el = SG.el;
@@ -7,7 +7,7 @@ SG.router.register("clean", function (view) {
   // ── render shell ──
   const realBadge = SG.backend.isReal()
     ? el("span", { class: "tag tag-ok" }, "REAL CACHE SIZES")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE");
+    : el("span", { class: "tag tag-warn" }, "OFFLINE");
 
   const totalEl = el("div", { class: "clean-summary-num", id: "clean-total" }, "—");
   const summary = el("div", { class: "clean-summary" },
@@ -61,8 +61,9 @@ SG.router.register("clean", function (view) {
 
   // ── load ──
   async function loadCategories() {
+    categories = [];
     if (SG.backend.isReal()) {
-      const r = await SG.backend.cleanScan();
+      const r = await SG.backend.cleanScan().catch(() => ({ok:false}));
       if (r.ok) {
         categories = r.categories;
         // Default selection: include any category with available bytes.
@@ -75,21 +76,9 @@ SG.router.register("clean", function (view) {
         return;
       }
     }
-    // Fallback to the static mock list.
-    categories = SG.cleanCategories.map(c => ({
-      id:        c.id,
-      name:      c.name,
-      bytes:     parseMB(c.bytes) * 1024 * 1024,
-      display:   c.bytes,
-      available: true,
-      mock:      true
-    }));
-    if (!selected) {
-      selected = {};
-      SG.cleanCategories.forEach(c => { selected[c.id] = c.checked; });
-      SG.store.set("cleanSelected", selected);
-    }
-    render();
+    categories = [];
+    grid.textContent = "No cache measurements available. Check the service and try again.";
+    totalEl.textContent = "—";
   }
 
   // ── render ──
@@ -119,7 +108,7 @@ SG.router.register("clean", function (view) {
         onclick: () => toggle(c, card)
       }, isSelected ? "✓" : ""),
       el("div", { class: "clean-info" },
-        el("b", {}, c.name + (c.mock ? " (mock)" : c.dynamic ? " · runs " + c.dynamic : "")),
+        el("b", {}, c.name + (c.dynamic ? " · runs " + c.dynamic : "")),
         el("span", {}, c.display || formatBytes(c.bytes || 0))
       )
     );
@@ -148,7 +137,7 @@ SG.router.register("clean", function (view) {
 
   // ── run ──
   async function runClean() {
-    const ids = Object.keys(selected).filter(k => selected[k]);
+    const ids = categories.filter(c => selected?.[c.id]).map(c => c.id);
     if (!ids.length) { alert("Select at least one category to clean."); return; }
 
     const btn = document.getElementById("clean-run");
@@ -179,17 +168,7 @@ SG.router.register("clean", function (view) {
         await loadCategories();
       }
     } else {
-      // Mock path: drain visually for the demo
-      const reclaimed = recomputeTotal();
-      for (const c of categories) {
-        if (!selected[c.id]) continue;
-        await new Promise(r => setTimeout(r, 200));
-        c.bytes = 0;
-        c.display = "0 MB";
-      }
-      render();
-      SG.activity_log.log("ok", "✓",
-        "<b>SentivoClean</b> · MOCK · simulated reclaim of <b>" + formatBytes(reclaimed) + "</b>");
+      alert("Local service offline. Nothing was cleaned.");
     }
 
     btn.disabled = false;

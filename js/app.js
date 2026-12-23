@@ -3,6 +3,7 @@
 (async function () {
   // Wire sidebar nav
   document.querySelectorAll(".nav-item").forEach(el => {
+    el.href = "#" + el.dataset.route;
     el.addEventListener("click", (e) => {
       e.preventDefault();
       const route = el.dataset.route;
@@ -11,7 +12,7 @@
   });
 
   // Top bar buttons
-  document.getElementById("quick-scan").addEventListener("click", () => SG.router.go("instinct"));
+  document.getElementById("quick-scan").addEventListener("click", () => SG.router.go("diskscan"));
   document.getElementById("open-nova").addEventListener("click",  () => SG.nova.open());
 
   // Backend health probe — must complete before first view render so views can
@@ -29,9 +30,14 @@
 
   // Subscribe to the real-time file event stream (SSE).
   // Real-time monitoring is a Plus/Ultimate feature — gate it.
-  const realtimeAllowed = !SG.license || SG.license.has("realtime");
-  if (SG.backend.isReal() && SG.realtime && realtimeAllowed) {
-    SG.realtime.start();
+  function syncStream() {
+    if (SG.backend.isReal() && SG.license.has("realtime")) SG.realtime.start();
+    else SG.realtime.stop();
+  }
+  syncStream();
+  document.addEventListener("sg:plan", syncStream);
+  document.addEventListener("sg:backend", syncStream);
+  if (SG.backend.isReal() && SG.license.has("realtime")) {
     // Ask once for desktop-notification permission so HIGH events can pop up.
     if ("Notification" in window && Notification.permission === "default") {
       // Defer until a later interaction — Chrome rejects on-load asks.
@@ -46,18 +52,20 @@
   // Init Nova chat panel
   SG.nova.init();
 
-  // Token-counter ticker (mock dashboard liveness)
-  setInterval(() => {
-    document.querySelectorAll(".hero-stat-num").forEach(node => {
-      const txt = node.textContent;
-      if (/^[\d,]+$/.test(txt)) {
-        const n = parseInt(txt.replace(/,/g, ""), 10);
-        if (n > 100 && n < 50000 && Math.random() < 0.6) {
-          node.textContent = (n + Math.floor(Math.random() * 5) + 1).toLocaleString();
-        }
-      }
-    });
-  }, 4500);
+  function showPlan() {
+    document.querySelector(".user-name").textContent = SG.user.licensed ? SG.user.email : "Local profile";
+    document.querySelector(".user-plan").textContent = SG.user.plan + " plan";
+  }
+  showPlan();
+  document.addEventListener("sg:plan", showPlan);
+  let pending = false;
+  async function checkService() {
+    if (pending || document.hidden) return;
+    pending = true;
+    try { await SG.backend.probe(); } finally { pending = false; }
+  }
+  window.addEventListener("focus", checkService);
+  setInterval(checkService, 30000);
 
   // Re-render the backend badge on probe state changes.
   document.addEventListener("sg:backend", injectBackendBadge);
@@ -72,14 +80,9 @@
       const right = document.querySelector(".topbar-right");
       if (right) right.insertBefore(badge, right.firstChild);
     }
-    if (SG.backend.isReal()) {
-      badge.className = "status-pill status-ok";
-      badge.innerHTML = '<span class="status-dot"></span> Real backend · ' +
-                        (SG.backend.state.platform || "ok");
-    } else {
-      badge.className = "status-pill status-warn";
-      badge.innerHTML = '<span class="status-dot"></span> Mock mode';
-      badge.title = "Open via http://127.0.0.1:4173 to enable real scans";
-    }
+    const ready = SG.backend.isReal();
+    badge.className = "status-pill " + (ready ? "status-ok" : "status-warn");
+    badge.textContent = ready ? "Local service online" : "Local service offline";
+    badge.title = "Service connectivity only. Open Disk Scan for a file check.";
   }
 })();

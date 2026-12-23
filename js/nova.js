@@ -13,7 +13,10 @@ SG.nova = (function () {
   let history = SG.store.get(HIST_KEY, []);
   let busy = false;
 
-  function open()  { panel().classList.remove("hidden"); document.getElementById("nova-text").focus(); }
+  function open()  {
+    const offline = SG.api.getMode() === "mock";
+    panel().querySelector(".nova-status").textContent = offline ? "Not configured" : "API configured";
+    panel().classList.remove("hidden"); document.getElementById("nova-text").focus(); }
   function close() { panel().classList.add("hidden"); }
 
   function reset() {
@@ -25,12 +28,9 @@ SG.nova = (function () {
   }
 
   function welcome() {
-    const mode = SG.api.getMode();
-    if (mode === "electron")
-      return "Hi, I'm **Nova**. I'm wired to the real Claude API via the secure Electron bridge — your key never leaves the main process. Ask me anything.";
-    if (mode === "browser")
-      return "Hi, I'm **Nova**. Real Claude API is connected (`" + SG.api.MODEL + "`). Ask me about scans, threats, or any of your 14 SentivoGuard tools.";
-    return "Hi, I'm **Nova**. I'm running in **mock mode** — open `Settings` and paste an Anthropic API key (`sk-ant-…`) to enable real responses. The mock can still answer questions about Instinct, the VPN, and quarantine commands.";
+    return SG.api.getMode() === "mock"
+      ? "Nova is not configured. Link Check works offline without an API key."
+      : "Nova sends your conversation to the configured provider. Avoid including private information.";
   }
 
   function addUser(text) {
@@ -87,6 +87,7 @@ SG.nova = (function () {
 
   async function send(text) {
     if (!text || busy) return;
+    if (SG.api.getMode() === "mock") { addError("No API key configured. Message not sent."); return; }
     busy = true;
     sendBtn().disabled = true;
 

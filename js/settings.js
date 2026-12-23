@@ -10,7 +10,7 @@ SG.router.register("settings", function (view) {
   const modeLabel =
     mode === "electron" ? "Electron · secure IPC" :
     mode === "browser"  ? "Browser · direct fetch" :
-                          "Mock · offline replies";
+                          "No API key configured";
   const modeTag =
     mode === "electron" ? "tag-ok" :
     mode === "browser"  ? "tag-plus" : "tag-warn";
@@ -22,7 +22,7 @@ SG.router.register("settings", function (view) {
         el("h4", { class: "card-title" }, "Nova AI · Anthropic API key"),
         el("p", { class: "card-sub" },
           "Paste your Anthropic API key to enable real Nova responses. " +
-          "Stored in localStorage for browser mode; in Electron the renderer never sees it.")
+          "Stored locally in this profile. Requests go to Anthropic and may incur charges.")
       ),
       el("span", { class: "tag " + modeTag }, modeLabel)
     ),
@@ -67,7 +67,7 @@ SG.router.register("settings", function (view) {
 
     el("div", { class: "tool-grid-3", style: "margin-top: 18px;" },
       stat("Tokens used (lifetime)", (SG.user.novaTokensUsed || 0).toLocaleString()),
-      stat("Plan limit / month",    (SG.user.novaTokensLimit || 1_000_000).toLocaleString()),
+      stat("Access", mode === "mock" ? "Not configured" : "Configured"),
       stat("Conversation history",   (SG.store.get("novaHistory", []).length) + " messages")
     )
   );
@@ -213,7 +213,7 @@ SG.router.register("settings", function (view) {
             }, "Activate"),
             el("button", {
               class: "btn btn-ghost",
-              onclick: () => alert("After Stripe checkout you receive a license key by email. Paste the JWT token (eyJ…) above and click Activate.\n\nFor testing without payment:\n  node tools/issue-license.js you@example.com plus 365")
+              onclick: () => alert("Use a license key issued for your account. Contact support if you did not receive one.")
             }, "Where do I get a key?")
           )
         )
@@ -242,8 +242,8 @@ SG.router.register("settings", function (view) {
     el("p", { class: "card-sub" }, "Plan and device settings"),
     settingRow("Email",        SG.user.email),
     settingRow("Plan",         SG.user.plan + " · $" + (SG.user.plan === "Plus" ? 49 : SG.user.plan === "Ultimate" ? 99 : SG.user.plan === "Standard" ? 29 : 0) + "/yr"),
-    settingRow("Devices",      String(SG.user.devices) + " of " + (SG.user.plan === "Ultimate" ? "unlimited" : SG.user.plan === "Plus" ? "5" : "3")),
-    settingRow("App version",  "2.1.0"),
+    settingRow("Device allowance", SG.user.plan === "Ultimate" ? "Unlimited" : String(SG.user.devices)),
+    settingRow("App version",  "2.2.0-beta.1"),
 
     el("div", { style: "display:flex; gap:8px; margin-top: 14px;" },
       el("button", { class: "btn btn-ghost" }, "Manage billing"),
@@ -304,7 +304,7 @@ SG.router.register("settings", function (view) {
     SG.router.go("settings");
   }
   function clearKey() {
-    if (!confirm("Remove the saved API key? Nova will fall back to mock responses.")) return;
+    if (!confirm("Remove the saved API key? Nova will be unavailable until configured.")) return;
     SG.api.clearKey();
     SG.activity_log.log("info", "↓", "<b>Settings</b> · Anthropic API key removed");
     SG.router.go("settings");

@@ -3,47 +3,39 @@
 SG.router.register("dashboard", function (view) {
   const el = SG.el;
 
-  const protectedTools = SG.tools.filter(t => t.status === "ok").length;
-  const warnings       = SG.tools.filter(t => t.status === "warn").length;
-
-  // Hero
-  const hero = el("section", { class: "dash-hero" },
-    el("div", { class: "hero-card" },
-      el("div", { class: "hero-eyebrow" }, "■■  Welcome back, Plus member"),
-      el("h2", { class: "hero-title" }, "You are protected."),
-      el("p", { class: "hero-desc" },
-        "Real-time scanning is on, your VPN is connected to Frankfurt, and Nova AI is standing by. " +
-        "All 14 tools are reporting healthy."),
-
-      el("div", { class: "hero-stats" },
-        statBlock("14", "Tools active"),
-        statBlock("0", "Threats"),
-        statBlock("12,847", "Trackers blocked today"),
-        statBlock("187 GB", "VPN data this month")
-      ),
-
-      el("div", { class: "hero-actions" },
-        el("button", {
-          class: "btn btn-primary",
-          onclick: () => SG.router.go("instinct")
-        }, "◈ Run Full Scan"),
-        el("button", {
-          class: "btn btn-ghost",
-          onclick: () => SG.nova.open()
-        }, "★ Ask Nova")
-      )
-    ),
-
-    el("div", { class: "quick-stats" },
-      qsCard("◐", "VPN Connection", "Frankfurt · 23 ms"),
-      qsCard("⊘", "Trackers Blocked", "12,847 today"),
-      qsCard("◇", "Reclaimable", "2.4 GB cache")
-    )
-  );
-
+  let last;
+  const title = el("h2", {class:"hero-title"});
+  const detail = el("p", {class:"hero-desc"});
+  const quick = el("div", {class:"quick-stats"});
+  const hero = el("section", {class:"dash-hero"},
+    el("div", {class:"hero-card"},
+      el("div", {class:"hero-eyebrow"}, "Device overview"),
+      title, detail,
+      el("div", {class:"hero-actions"},
+        el("button", {class:"btn btn-primary", onclick:()=>SG.router.go("diskscan")}, "Open Disk Scan"),
+        el("button", {class:"btn btn-ghost", onclick:()=>SG.router.go("linkcheck")}, "Check a link"))),
+    quick);
+  function refresh() {
+    last = SG.store.get("lastCompletedScan", null);
+    const online = SG.backend.isReal();
+    title.textContent = online ? (last ? "Last completed scan" : "Ready for your first scan") : "Local service offline";
+    detail.textContent = !online ? "Device checks need the local service. Link Check works offline." :
+      last ? new Date(last.at).toLocaleString() + " · " + last.files + " files reviewed · " + last.findings + " findings. Results apply only to that scan." :
+      "No completed disk scan recorded in this profile. Choose a quick scan or select a folder.";
+    quick.replaceChildren(
+      qsCard("◈", "Plan", SG.user.plan),
+      qsCard("◎", "Event stream", SG.realtime.isConnected() ? "Connected" : "Disconnected"),
+      qsCard("↗", "Link Check", "On device"));
+  }
+  refresh();
+  const events = new AbortController();
+  const options = {signal: events.signal};
+  SG.router.cleanup = () => events.abort();
+  for (const event of ["sg:plan", "sg:scan-summary", "sg:backend", "sg:realtime"]) document.addEventListener(event, refresh, options);
+  const unavailable = new Set(["vpn","chat","transfer","hotspot"]);
   // Tools grid
   const grid = el("div", { class: "tools-grid" },
-    ...SG.tools.map(t => toolCard(t))
+    ...SG.tools.filter(t => !unavailable.has(t.id)).map(toolCard)
   );
 
   // Activity (live)
@@ -54,18 +46,18 @@ SG.router.register("dashboard", function (view) {
   function onActivity() {
     if (document.body.contains(feed)) renderFeed(feed);
   }
-  document.addEventListener("sg:activity", onActivity);
-  document.addEventListener("sg:activity-tick", onActivity);
+  document.addEventListener("sg:activity", onActivity, options);
+  document.addEventListener("sg:activity-tick", onActivity, options);
 
   view.append(
     hero,
     el("div", { class: "section-head" },
-      el("h3", {}, "Your Suite · 14 tools"),
-      el("span", { class: "section-action", onclick: () => alert("Tool catalog") }, "View pricing →")
+      el("h3", {}, "Tools"),
+      el("span", { class: "section-action", onclick: () => SG.router.go("settings") }, "Settings →")
     ),
     grid,
     el("div", { class: "section-head" },
-      el("h3", {}, "Recent activity"),
+      el("h3", {}, "Activity history"),
       el("span", {
         class: "section-action",
         onclick: () => {
@@ -76,7 +68,7 @@ SG.router.register("dashboard", function (view) {
         }
       }, "Clear →")
     ),
-    feed
+    el("p", {class:"muted tiny"}, "Older versions may have saved sample events. History does not indicate current protection."), feed
   );
 
   function renderFeed(feed) {
@@ -88,7 +80,7 @@ SG.router.register("dashboard", function (view) {
         el("div", {
           class: "muted",
           style: "padding: 20px; text-align: center; font-size: 12px;"
-        }, "No activity yet. Run a scan or toggle a tool.")
+        }, "Activity will appear here after you use a tool.")
       );
       return;
     }
@@ -96,19 +88,13 @@ SG.router.register("dashboard", function (view) {
       feed.appendChild(
         el("div", { class: "feed-item" },
           el("div", { class: "feed-icon " + a.type }, a.icon),
-          el("div", { class: "feed-meta", html: a.msg }),
+          el("div", { class: "feed-meta" }, String(a.msg).replace(/<\/?b>/g, "")),
           el("div", { class: "feed-time" }, a.time)
         )
       )
     );
   }
 
-  function statBlock(num, label) {
-    return el("div", { class: "hero-stat" },
-      el("div", { class: "hero-stat-num" }, num),
-      el("div", { class: "hero-stat-label" }, label)
-    );
-  }
   function qsCard(icon, label, value) {
     return el("div", { class: "qs-card" },
       el("div", { class: "qs-card-meta" },
@@ -124,13 +110,8 @@ SG.router.register("dashboard", function (view) {
       t.tier === "Free"     ? "tag-ok" :
       t.tier === "Standard" ? "" :
       t.tier === "Plus"     ? "tag-plus" : "tag-ult";
-    const statusEl =
-      t.status === "ok"   ? el("span", { class: "tag tag-ok" }, "ACTIVE") :
-      t.status === "warn" ? el("span", { class: "tag tag-warn" }, "ATTN")  :
-                            el("span", { class: "tag" }, "OFF");
-
-    return el("div", {
-      class: "tool-card",
+    return el("button", {
+      type: "button", class: "tool-card", style: "text-align:left;color:inherit;font:inherit",
       onclick: () => SG.router.go(t.id)
     },
       el("div", { class: "tool-card-head" },
@@ -140,10 +121,7 @@ SG.router.register("dashboard", function (view) {
       el("h4", { class: "tool-name" }, t.name),
       el("div", { class: "tool-cat" }, t.cat),
       el("p", { class: "tool-desc" }, t.desc),
-      el("div", { class: "tool-foot" },
-        el("span", { class: "muted tiny" }, t.statusText),
-        statusEl
-      )
+      el("span", { class:"muted tiny" }, "Open →")
     );
   }
-}, { title: "Dashboard", sub: "All systems operational · Plus plan" });
+}, { title: "Dashboard", sub: "Local device overview" });
