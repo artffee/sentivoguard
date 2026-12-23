@@ -96,7 +96,7 @@ async function api(req, res, pathname) {
         ok:       true,
         platform: process.platform,
         node:     process.version,
-        version:  "2.3.0-beta.1",
+        version:  "2.4.0-beta.1",
         capabilities: {
           connections:      process.platform === "win32",
           clean:            true,
@@ -333,7 +333,7 @@ async function api(req, res, pathname) {
 
 function serveStatic(req, res, pathname) {
   if (pathname === "/" || pathname === "") pathname = "/index.html";
-  if (!/^\/(?:index\.html|(?:styles|js|assets)\/[a-zA-Z0-9_-]+\.(?:css|js|png|ico|svg))$/.test(pathname)) {
+  if (pathname !== "/assets/trust.html" && !/^\/(?:index\.html|(?:styles|js|assets)\/[a-zA-Z0-9_-]+\.(?:css|js|png|ico|svg))$/.test(pathname)) {
     return send(res, 404, {}, "Not found");
   }
   const file = path.join(ROOT, pathname);
@@ -356,7 +356,7 @@ http.createServer((req, res) => {
       (req.headers["sec-fetch-site"] && !["none", "same-origin"].includes(req.headers["sec-fetch-site"]))) {
     return send(res, 403, {}, "Local app requests only");
   }
-  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Frame-Options", req.url === "/assets/trust.html" ? "SAMEORIGIN" : "DENY");
   res.setHeader("X-Content-Type-Options", "nosniff");
   let pathname;
   try { pathname = new URL(req.url || "/", "http://" + host).pathname; }

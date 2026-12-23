@@ -1,11 +1,12 @@
 {
   "name": "sentivoguard",
-  "version": "2.3.0-beta.1",
+  "version": "2.4.0-beta.1",
   "description": "SentivoGuard — Windows privacy and security tools.",
   "main": "main.js",
   "author": "SentivoGuard",
   "license": "UNLICENSED",
   "scripts": {
+    "prepare:trust": "node trust/prepare.cjs",
     "start": "electron .",
     "serve": "node .server.js",
     "issue-license": "node tools/issue-license.js",

@@ -13,5 +13,5 @@ contextBridge.exposeInMainWorld("sentivo", {
   onNav: (cb) => ipcRenderer.on("nav", (_e, route) => cb(route)),
 
   platform:   process.platform,
-  appVersion: "2.3.0-beta.1"
+  appVersion: "2.4.0-beta.1"
 });

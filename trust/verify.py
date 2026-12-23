@@ -1,0 +1,40 @@
+import os,subprocess
+subprocess.run(["node","-e", """require('./build/node_modules/qrcode').toFile('build/qr.png','https://bit.ly/secret')"""],check=True)
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import fitz,docx,sys
+d=fitz.open();d.new_page().insert_text((20,60),"Urgent! Send the verification code to scam@example.org");d.save("build/test.pdf")
+d=docx.Document();d.add_paragraph("Еконт пратка. Платете такса веднага.");d.save("build/test.docx")
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/tmp/chromium"),args=["--no-sandbox"])
+ p=b.new_page(viewport={"width":360,"height":780},locale="en-US")
+ p.set_default_timeout(5000)
+ p.on("pageerror",lambda e:print('ERROR',str(e)[:140]))
+ p.on("console",lambda e:print(e.type,e.text[:170]) if e.type in ["warning","error"] else None)
+ calls=[];p.on('request',lambda r:calls.append(r.url[:70]) if r.url.startswith("http") else None)
+ p.goto(Path("build/assets/index.html").resolve().as_uri())
+ def test(i,value,match):
+  p.locator('.list button').nth(i).click()
+  if i in (2,3):p.locator('#data').set_input_files(value)
+  else:p.fill("#data",value)
+  p.click('.go');p.wait_for_selector("#result .result");out=p.inner_text("#result")
+  print(i,out[:92])
+  assert match in out,(match,out[:140])
+  assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+  p.locator('.flat').first.click()
+ test(0,"Guaranteed returns, invest now","investment")
+ test(1,"http://bank.example@bit.ly/test.exe","bit.ly")
+ test(2,"build/qr.png","bit.ly")
+ test(4,"+359 888 123 456","Bulgaria")
+ test(3,"build/test.docx","Delivery")
+ test(3,"build/test.pdf","PDF pages")
+ test(3,"build/test.pdf","Possible emails · 1")
+ p.click("#lang");test(0,"Спиди пратка. Плати такса веднага https://example.org","куриера")
+ test(0,"OLX купувач, платете с карта","платформа")
+ test(0,"Банка ДСК. Изпрати еднократен код","банка")
+ test(0,"Мамо с нов номер съм прати пари","близък")
+ test(0,"Утре ще пием кафе.","Няма явни")
+ test(1,"javascript:alert(1)","валиден")
+ p.click("#help");assert 'банката' in p.inner_text("#view")
+ assert not calls,calls
+ print("Offline tests passed"); b.close()

@@ -1,0 +1,4 @@
+build/*
+!build/package.json
+!build/package-lock.json
+!build/apk.sh
