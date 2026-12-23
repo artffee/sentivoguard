@@ -13,7 +13,7 @@
 <meta name="robots" content="index, follow">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body>
+<body class="product">
   <div class="bg"></div>
 
   <!-- ── Nav ─────────────────────────────────────────── -->
@@ -24,7 +24,7 @@
       </span>
       <span class="brand-name">SentivoGuard</span>
     </a>
-    <div class="nav-links">
+    <button class="menu" aria-expanded="false" aria-controls="links">Menu</button><div id="links" class="nav-links">
       <a href="#tools">Tools</a>
       <a href="#scanner">Scanner</a>
       <a href="#pricing">Pricing</a>
@@ -36,69 +36,23 @@
   </nav>
 
   <!-- ── Hero ────────────────────────────────────────── -->
-  <header class="hero" id="top">
-    <div class="hero-inner">
-      <span class="eyebrow">v2.1 · Windows · Real-time protection</span>
-      <h1>
-        14 security tools.<br />
-        <span class="grad">One installer.</span>
-      </h1>
-      <p class="lede">
-        SentivoGuard replaces NordVPN, Malwarebytes, 1Password, and CCleaner
-        with one app — including an AI security assistant and a real-time
-        supply-chain scanner. <b>$49/year</b>, not $166.
-      </p>
-
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" href="/members">
-          <span>↓</span> Get the Windows installer
-        </a>
-        <a class="btn btn-ghost btn-lg" href="#pricing">See pricing</a>
-      </div>
-
-      <div class="hero-stats">
-        <div><b>14</b><span>integrated tools</span></div>
-        <div><b>7</b><span>scanner types</span></div>
-        <div><b>$49</b><span>per year (Plus)</span></div>
-        <div><b>0</b><span>external pip deps</span></div>
-      </div>
-    </div>
-
-    <div class="hero-visual" aria-hidden="true">
-      <div class="terminal">
-        <div class="t-line ok">$ instinct disk-scan --quick</div>
-        <div class="t-line dim">[i] Walking 8 paths · ~/Downloads, %TEMP%, AppData/Roaming...</div>
-        <div class="t-line dim">    16,400 files · 5,266 dirs scanned</div>
-        <div class="t-line warn">[!] MEDIUM — Executable in user Temp directory</div>
-        <div class="t-line danger">[X] HIGH — Encoded PowerShell command (eval bypass)</div>
-        <div class="t-line danger">[X] HIGH — keytar.findPassword() exfil pattern</div>
-        <div class="t-line ok">[✓] Quarantined to ~/.sentivoguard/quarantine/ (SHA-256 verified)</div>
-        <div class="t-line dim">    elapsed: 7.6s · verdict: SUSPICIOUS · exit 1</div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ── Trust strip ────────────────────────────────── -->
-  <section class="trust">
-    <div class="trust-row">
-      <div class="trust-item"><b>WireGuard</b><span>VPN protocol</span></div>
-      <div class="trust-item"><b>AES-256-GCM</b><span>vault encryption</span></div>
-      <div class="trust-item"><b>PBKDF2-200k</b><span>key derivation</span></div>
-      <div class="trust-item"><b>Claude Sonnet 4</b><span>Nova AI</span></div>
-      <div class="trust-item"><b>VirusTotal</b><span>70+ AV engines</span></div>
-      <div class="trust-item"><b>Zero pip deps</b><span>scanner core</span></div>
-    </div>
-  </section>
-
-  <!-- ── 14 tools ──────────────────────────────────── -->
-  <section class="tools" id="tools">
+  <header class="intro" id="top"><div class="pitch">
+<span class="kicker">SentivoGuard 2.1 / Windows</span>
+<h1>14 security tools.<br><em>One installer.</em></h1>
+<p>Scan files, quarantine threats and manage passwords from one Windows app. Start with free manual scans or choose a plan with real-time monitoring.</p>
+<div class="actions"><a class="btn btn-primary" href="/members"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M1 3L9 2V9H1ZM10 1.9L19 1V9H10ZM1 10H9V18L1 17ZM10 10H19V19L10 18Z"/></svg>Get for Windows</a><a href="#pricing">Compare plans ↓</a></div>
+<small>Free plan available · Account required for download</small>
+</div><svg viewBox="0 0 600 580" fill="none" aria-hidden="true" class="shield"><defs>
+<linearGradient id="wire" x2=".87" y2="1"><stop stop-color="#ecfff7"/><stop offset=".35" stop-color="#6bfbd2"/><stop offset=".55" stop-color="#0f7566"/><stop offset=".8" stop-color="#3fd6bc"/><stop offset="1" stop-color="#efffff"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#126557"/><stop offset="1" stop-color="#061917" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#709e95" opacity=".34"/></pattern>
+<path id="shell" d="M300 55 Q396 108 497 122 L497 260 C497 379 417 468 300 528 C183 468 103 379 103 260 L103 122 Q204 108 300 55Z"/></defs>
+<circle cx="300" cy="290" r="288" fill="url(#dots)"/><circle cx="300" cy="290" r="288" fill="url(#light)"/>
+<g stroke="#78b8ac" stroke-width=".7" opacity=".55"><circle cx="300" cy="290" r="261" stroke-dasharray="2 7"/><path d="M25 290H575M300 20V560" stroke-dasharray="3 9"/></g><use href="#shell" transform="translate(300 278) rotate(-14.00) scale(1.0000) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.45"/><use href="#shell" transform="translate(300 278) rotate(-13.41) scale(0.9859) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.51"/><use href="#shell" transform="translate(300 278) rotate(-12.82) scale(0.9718) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.57"/><use href="#shell" transform="translate(300 278) rotate(-12.24) scale(0.9576) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.63"/><use href="#shell" transform="translate(300 278) rotate(-11.65) scale(0.9435) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.69"/><use href="#shell" transform="translate(300 278) rotate(-11.06) scale(0.9294) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.74"/><use href="#shell" transform="translate(300 278) rotate(-10.47) scale(0.9153) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.80"/><use href="#shell" transform="translate(300 278) rotate(-9.88) scale(0.9012) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.86"/><use href="#shell" transform="translate(300 278) rotate(-9.29) scale(0.8871) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.92"/><use href="#shell" transform="translate(300 278) rotate(-8.71) scale(0.8729) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.98"/><use href="#shell" transform="translate(300 278) rotate(-8.12) scale(0.8588) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.04"/><use href="#shell" transform="translate(300 278) rotate(-7.53) scale(0.8447) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.10"/><use href="#shell" transform="translate(300 278) rotate(-6.94) scale(0.8306) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.16"/><use href="#shell" transform="translate(300 278) rotate(-6.35) scale(0.8165) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.21"/><use href="#shell" transform="translate(300 278) rotate(-5.76) scale(0.8024) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.27"/><use href="#shell" transform="translate(300 278) rotate(-5.18) scale(0.7882) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.33"/><use href="#shell" transform="translate(300 278) rotate(-4.59) scale(0.7741) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.39"/><use href="#shell" transform="translate(300 278) rotate(-4.00) scale(0.7600) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.45"/><use href="#shell" transform="translate(300 278) rotate(-3.41) scale(0.7459) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.51"/><use href="#shell" transform="translate(300 278) rotate(-2.82) scale(0.7318) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.57"/><use href="#shell" transform="translate(300 278) rotate(-2.24) scale(0.7176) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.63"/><use href="#shell" transform="translate(300 278) rotate(-1.65) scale(0.7035) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.69"/><use href="#shell" transform="translate(300 278) rotate(-1.06) scale(0.6894) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.74"/><use href="#shell" transform="translate(300 278) rotate(-0.47) scale(0.6753) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.80"/><use href="#shell" transform="translate(300 278) rotate(0.12) scale(0.6612) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.86"/><use href="#shell" transform="translate(300 278) rotate(0.71) scale(0.6471) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.92"/><use href="#shell" transform="translate(300 278) rotate(1.29) scale(0.6329) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.98"/><use href="#shell" transform="translate(300 278) rotate(1.88) scale(0.6188) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.04"/><use href="#shell" transform="translate(300 278) rotate(2.47) scale(0.6047) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.10"/><use href="#shell" transform="translate(300 278) rotate(3.06) scale(0.5906) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.16"/><use href="#shell" transform="translate(300 278) rotate(3.65) scale(0.5765) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.21"/><use href="#shell" transform="translate(300 278) rotate(4.24) scale(0.5624) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.27"/><use href="#shell" transform="translate(300 278) rotate(4.82) scale(0.5482) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.33"/><use href="#shell" transform="translate(300 278) rotate(5.41) scale(0.5341) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.39"/><use href="#shell" transform="translate(300 278) rotate(6.00) scale(0.5200) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.45"/><use href="#shell" transform="translate(300 278) rotate(6.59) scale(0.5059) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.51"/><use href="#shell" transform="translate(300 278) rotate(7.18) scale(0.4918) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.57"/><use href="#shell" transform="translate(300 278) rotate(7.76) scale(0.4776) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.63"/><use href="#shell" transform="translate(300 278) rotate(8.35) scale(0.4635) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.69"/><use href="#shell" transform="translate(300 278) rotate(8.94) scale(0.4494) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.74"/><use href="#shell" transform="translate(300 278) rotate(9.53) scale(0.4353) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.80"/><use href="#shell" transform="translate(300 278) rotate(10.12) scale(0.4212) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.86"/><use href="#shell" transform="translate(300 278) rotate(10.71) scale(0.4071) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.92"/><use href="#shell" transform="translate(300 278) rotate(11.29) scale(0.3929) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.98"/><use href="#shell" transform="translate(300 278) rotate(11.88) scale(0.3788) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.04"/><use href="#shell" transform="translate(300 278) rotate(12.47) scale(0.3647) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.10"/><use href="#shell" transform="translate(300 278) rotate(13.06) scale(0.3506) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.16"/><use href="#shell" transform="translate(300 278) rotate(13.65) scale(0.3365) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.21"/><use href="#shell" transform="translate(300 278) rotate(14.24) scale(0.3224) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.27"/><use href="#shell" transform="translate(300 278) rotate(14.82) scale(0.3082) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.33"/><use href="#shell" transform="translate(300 278) rotate(15.41) scale(0.2941) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.39"/><use href="#shell" transform="translate(300 278) rotate(16.00) scale(0.2800) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.45"/><path d="M274 273l18 18 36-39" stroke="#dcfff3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></header>
+<section class="tools" id="tools">
     <div class="section-head">
-      <span class="section-eyebrow">Your suite · 14 tools</span>
-      <h2>One subscription, every layer of defense.</h2>
-      <p>Compare line-by-line against the apps you'd otherwise stack: <b>$166/yr</b> retail, <b>$49/yr</b> here.</p>
-    </div>
-
-    <div class="tools-grid">
+      <span class="section-eyebrow">01 / The toolkit</span><h2>Explore the tools</h2>
+<div class="filters" aria-label="Filter tools"><button aria-pressed="true" data-group="0">All tools</button><button aria-pressed="false" data-group="1">Scanning</button><button aria-pressed="false" data-group="2">Privacy</button><button aria-pressed="false" data-group="3">Utilities</button></div></div><div class="tools-grid">
       <article class="tool-card"><div class="t-icon">⌖</div><h3>Disk Scan</h3><p>Streaming antivirus-style scan with per-finding actions. 16,000+ files in 8 seconds.</p><span class="badge real">REAL</span></article>
       <article class="tool-card"><div class="t-icon">⚓</div><h3>Quarantine</h3><p>Reversible move-to-safe-storage with SHA-256 integrity checks. Restore any time.</p><span class="badge real">REAL</span></article>
       <article class="tool-card"><div class="t-icon">◈</div><h3>Instinct Scanner</h3><p>7-scanner supply-chain audit: npm, pip, folder, Git repo, Docker, Ruby gem, browser extensions.</p><span class="badge">7-IN-1</span></article>
@@ -120,8 +74,8 @@
   <section class="scanner" id="scanner">
     <div class="scanner-grid">
       <div>
-        <span class="section-eyebrow">Real-time protection</span>
-        <h2>Detection that doesn't sleep.</h2>
+        <span class="section-eyebrow">02 / Real-time protection</span>
+        <h2>Watch new files as they arrive</h2>
         <p>SentivoGuard's daemon watches Downloads, Temp, and AppData with <span class="mono">fs.watch</span>. Any new file gets a verdict before you click it.</p>
         <ul class="check-list">
           <li>8 threat categories: credential theft, network exfil, code execution, obfuscation, persistence, mining, ransomware, dropper patterns</li>
@@ -132,7 +86,7 @@
         </ul>
       </div>
 
-      <div class="terminal sm">
+      <div class="terminal sm"><div class="sample">Example scan output</div>
         <div class="t-line ok">▶ Real-time monitor active</div>
         <div class="t-line dim">  watching 5 paths · 0 events</div>
         <div class="t-line"></div>
@@ -148,12 +102,7 @@
   <!-- ── Pricing ───────────────────────────────────── -->
   <section class="pricing" id="pricing">
     <div class="section-head center">
-      <span class="section-eyebrow">Pricing</span>
-      <h2>Cheaper than any one of the apps it replaces.</h2>
-      <p>NordVPN $60 + Malwarebytes $40 + 1Password $36 + CCleaner $30 = <b>$166/yr.</b><br />SentivoGuard Plus = <b>$49/yr.</b></p>
-    </div>
-
-    <div class="tier-grid">
+      <span class="section-eyebrow">03 / Pricing</span><h2>Compare plans</h2><p>Start with manual scans on one device. Choose a paid plan for more tools or devices.</p></div><div class="tier-grid">
       <article class="tier">
         <header><h3>Free</h3><div class="price"><b>$0</b><span>/yr</span></div></header>
         <ul>
@@ -264,5 +213,18 @@
       © 2026 SentivoGuard · All rights reserved
     </div>
   </footer>
-</body>
+<script>
+const menu=document.querySelector('.menu'),nav=menu.closest('nav');
+function setMenu(open){nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'Close':'Menu'}
+menu.onclick=()=>setMenu(!nav.classList.contains('open'));
+nav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){setMenu(false);menu.focus()}});
+const groups=[1,1,1,2,1,2,3,1,2,2,2,2,3,3];
+const filters=document.querySelectorAll('[data-group]');
+filters.forEach(button=>button.onclick=()=>{
+const group=+button.dataset.group;
+filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+document.querySelectorAll('.tool-card').forEach((el,i)=>el.hidden=group!==0&&groups[i]!==group)
+});
+</script></body>
 </html>
