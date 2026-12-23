@@ -61,14 +61,15 @@ SG.router.register("dashboard", function (view) {
       el("span", {
         class: "section-action",
         onclick: () => {
+          if (SG.store.privateMode()) return SG.router.go("privacy");
           if (!confirm("Clear activity feed?")) return;
           SG.activity = [];
           SG.persist("activity");
           document.dispatchEvent(new CustomEvent("sg:activity"));
         }
-      }, "Clear →")
+      }, SG.store.privateMode() ? "Privacy Center →" : "Clear →")
     ),
-    el("p", {class:"muted tiny"}, "Older versions may have saved sample events. History does not indicate current protection."), feed
+    el("p", {class:"muted tiny"}, SG.store.privateMode() ? "Private mode is on. Saved history is hidden and recording is paused." : "Older versions may have saved sample events. History does not indicate current protection."), feed
   );
 
   function renderFeed(feed) {

@@ -259,7 +259,8 @@ SG.router.register("diskscan", function (view) {
     slot.innerHTML = '<span class="muted">VT looking up…</span>';
     const r = await SG.backend.vtLookup({ path: absPath });
     if (!r.ok) {
-      const msg = r.error === "no_key"
+      const msg = r.error === "private_mode" ? "Private mode blocks VirusTotal lookups"
+        : r.error === "no_key"
         ? "VT key not set — open Settings"
         : r.error === "rate_minute" ? "VT rate limit (4/min) — wait a moment"
         : r.error === "rate_day"    ? "VT daily limit reached"

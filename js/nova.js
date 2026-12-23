@@ -12,14 +12,30 @@ SG.nova = (function () {
   const HIST_KEY = "novaHistory";
   let history = SG.store.get(HIST_KEY, []);
   let busy = false;
+  let generation = 0;
+
+  function refreshPrivacy() {
+    generation++;
+    busy = false;
+    history = SG.store.get(HIST_KEY, []);
+    const input = document.getElementById("nova-text");
+    input.value = "";
+    input.disabled = sendBtn().disabled = SG.store.privateMode();
+    document.getElementById("nova-new").disabled = SG.store.privateMode();
+    close();
+    rehydrate();
+  }
 
   function open()  {
     const offline = SG.api.getMode() === "mock";
-    panel().querySelector(".nova-status").textContent = offline ? "Not configured" : "API configured";
+    panel().querySelector(".nova-status").textContent = SG.store.privateMode() ? "Private mode" : offline ? "Not configured" : "API configured";
     panel().classList.remove("hidden"); document.getElementById("nova-text").focus(); }
   function close() { panel().classList.add("hidden"); }
 
   function reset() {
+    if (SG.store.privateMode()) return;
+    generation++;
+    busy = sendBtn().disabled = false;
     history = [];
     SG.store.set(HIST_KEY, history);
     messages().innerHTML = "";
@@ -28,6 +44,7 @@ SG.nova = (function () {
   }
 
   function welcome() {
+    if (SG.store.privateMode()) return "Nova is paused. Manage private mode in Privacy Center.";
     return SG.api.getMode() === "mock"
       ? "Nova is not configured. Link Check works offline without an API key."
       : "Nova sends your conversation to the configured provider. Avoid including private information.";
@@ -86,7 +103,8 @@ SG.nova = (function () {
   }
 
   async function send(text) {
-    if (!text || busy) return;
+    if (!text || busy || SG.store.privateMode()) return;
+    const turn = generation;
     if (SG.api.getMode() === "mock") { addError("No API key configured. Message not sent."); return; }
     busy = true;
     sendBtn().disabled = true;
@@ -95,6 +113,7 @@ SG.nova = (function () {
     showTyping();
 
     const reply = await SG.api.ask(history);
+    if (turn !== generation) return;
 
     hideTyping();
 
@@ -132,7 +151,7 @@ SG.nova = (function () {
   function rehydrate() {
     messages().innerHTML = "";
     if (!history.length) {
-      chips().style.display = "";
+      chips().style.display = SG.store.privateMode() ? "none" : "";
       appendBubble("bot", welcome());
       return;
     }
@@ -181,8 +200,8 @@ SG.nova = (function () {
       tokensEl().textContent = SG.user.novaTokensUsed.toLocaleString();
     }
 
-    rehydrate();
+    refreshPrivacy();
   }
 
-  return { init, open, close, reset, send, rehydrate };
+  return { refreshPrivacy, init, open, close, reset, send, rehydrate };
 })();

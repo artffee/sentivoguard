@@ -21,6 +21,7 @@ SG.activity_log = (function () {
   }
 
   function log(type, icon, msg) {
+    if (SG.store.privateMode()) return;
     if (!Array.isArray(SG.activity)) SG.activity = [];
     const ev = { type, icon, msg, ts: Date.now(), time: "now" };
     SG.activity.unshift(ev);

@@ -205,6 +205,7 @@ SG.backend = (function () {
       return call("/api/virustotal/key", { method: "DELETE" });
     },
     async vtLookup(arg) {
+      if (SG.store.privateMode()) return {ok:false, error:"private_mode"};
       if (!state.available) return { ok: false, error: "no_backend" };
       return call("/api/virustotal/lookup", {
         method:  "POST",

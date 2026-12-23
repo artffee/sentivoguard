@@ -90,7 +90,7 @@ SG.realtime = (function () {
         if (top.severity === "HIGH" && "Notification" in window &&
             Notification.permission === "granted") {
           new Notification("SentivoGuard · HIGH severity file", {
-            body: top.message + "\n" + ev.path,
+            body: SG.store.privateMode() ? "Open SentivoGuard to review the alert." : top.message + "\n" + ev.path,
             silent: false
           });
         }

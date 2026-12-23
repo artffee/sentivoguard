@@ -20,13 +20,19 @@ SG.store = (function () {
     }
   }
 
+  const historyKeys = new Set(["novaHistory", "activity", "lastCompletedScan"]);
+  function privateMode() { return data.privateMode === true; }
+
   function flush() {
+    clearTimeout(timer);
+    timer = null;
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
     } catch (e) {
       console.warn("store: write failed", e);
+      return false;
     }
-    timer = null;
   }
 
   function scheduleFlush() {
@@ -40,10 +46,17 @@ SG.store = (function () {
   window.addEventListener("beforeunload", () => { if (timer) flush(); });
 
   return {
+    privateMode,
+    clearHistory() {
+      historyKeys.forEach(key => delete data[key]);
+      return flush();
+    },
     get(key, fallback) {
+      if (privateMode() && historyKeys.has(key)) return fallback;
       return key in data ? data[key] : fallback;
     },
     set(key, value) {
+      if (privateMode() && historyKeys.has(key)) return;
       data[key] = value;
       scheduleFlush();
     },

@@ -92,6 +92,7 @@ Style:
   }
 
   async function ask(messages) {
+      if (SG.store.privateMode()) return {ok:false, error:"private_mode"};
     const mode = getMode();
     try {
       if (mode === "electron") return await callElectron(messages);

@@ -1,6 +1,6 @@
 {
   "name": "sentivoguard",
-  "version": "2.2.0-beta.1",
+  "version": "2.2.0-beta.2",
   "description": "SentivoGuard — Windows privacy and security tools.",
   "main": "main.js",
   "author": "SentivoGuard",
@@ -11,7 +11,7 @@
     "issue-license": "node tools/issue-license.js",
     "build:win":     "electron-builder --win --x64",
     "build:mac":     "electron-builder --mac",
-    "test": "node --test tests/linkcheck.test.js",
+    "test": "node --test tests/linkcheck.test.js tests/privacy.test.js",
     "build:dir":     "electron-builder --dir"
   },
   "build": {

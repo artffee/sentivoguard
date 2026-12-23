@@ -243,7 +243,7 @@ SG.router.register("settings", function (view) {
     settingRow("Email",        SG.user.email),
     settingRow("Plan",         SG.user.plan + " · $" + (SG.user.plan === "Plus" ? 49 : SG.user.plan === "Ultimate" ? 99 : SG.user.plan === "Standard" ? 29 : 0) + "/yr"),
     settingRow("Device allowance", SG.user.plan === "Ultimate" ? "Unlimited" : String(SG.user.devices)),
-    settingRow("App version",  "2.2.0-beta.1"),
+    settingRow("App version",  "2.2.0-beta.2"),
 
     el("div", { style: "display:flex; gap:8px; margin-top: 14px;" },
       el("button", { class: "btn btn-ghost" }, "Manage billing"),

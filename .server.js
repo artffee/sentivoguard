@@ -96,7 +96,7 @@ async function api(req, res, pathname) {
         ok:       true,
         platform: process.platform,
         node:     process.version,
-        version:  "2.2.0-beta.1",
+        version:  "2.2.0-beta.2",
         capabilities: {
           connections:      process.platform === "win32",
           clean:            true,
