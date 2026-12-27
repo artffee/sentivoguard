@@ -20,7 +20,10 @@ async function main() {
     const socket = net.createServer(); await new Promise(r => socket.listen(0, '127.0.0.1', r));
     const port = socket.address().port; await new Promise(r => socket.close(r));
     const token = crypto.randomBytes(32).toString('hex');
-    const launch = launchOptions({root:archive,userData:dir,port,token,channel:'sandbox'});
+    // Its own home, so the test never watches or reads a real profile.
+    const home = path.join(dir,'home'); fs.mkdirSync(path.join(home,'Downloads'),{recursive:true});
+    const env = {...process.env,HOME:home,USERPROFILE:home,TMPDIR:home,TEMP:home,TMP:home,LOCALAPPDATA:home,APPDATA:home};
+    const launch = launchOptions({root:archive,userData:dir,port,token,channel:'sandbox',env});
     child = spawn(executable, [launch.script], launch.options);
     // Drain the pipes without printing arbitrary environment/file content.
     child.stdout.resume(); child.stderr.resume();
