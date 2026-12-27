@@ -1,13 +1,12 @@
 // SentivoWatch — real-time network monitor view.
-// Pulls real per-process TCP connections from /api/connections; falls back to
-// mock list (SG.connections) if the backend is unreachable.
+// Reads per-process TCP connections from /api/connections.
 
 SG.router.register("watch", function (view) {
   const el = SG.el;
 
   const realBadge = SG.backend.isReal()
-    ? el("span", { class: "tag tag-ok" }, "REAL · " + (SG.backend.state.platform || "?"))
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE");
+    ? el("span", { class: "tag tag-ok" }, "LIVE")
+    : el("span", { class: "tag tag-warn" }, "UNAVAILABLE");
 
   // Layout: stats row + table + refresh control
   const statsRow = el("div", { class: "tool-grid-3", id: "watch-stats" });
@@ -57,23 +56,25 @@ SG.router.register("watch", function (view) {
     if (status && !quiet) status.textContent = "loading…";
 
     let conns;
-    let source = "unavailable";
+    let source = "", problem = "";
 
     if (SG.backend.isReal()) {
       const r = await SG.backend.getConnections();
       if (r.ok && Array.isArray(r.connections)) {
         conns = r.connections;
-        source = r.source || "real";
+        source = "";
       } else {
         conns = [];
-        source = "unavailable (backend error: " + (r.error || "unknown") + ")";
+        source = "";
+        if (status) status.textContent = "";
+        problem = SG.explain(r);
       }
     } else {
       conns = [];
     }
 
     if (status) status.textContent = source;
-    renderTable(conns);
+    renderTable(conns, problem);
     renderStats(conns);
   }
 
@@ -84,27 +85,28 @@ SG.router.register("watch", function (view) {
     const procs   = new Set(conns.map(c => c.app || c.host)).size;
     out.append(
       statCard("◉ Active connections", String(conns.length), "across " + procs + " processes"),
-      statCard("⊘ Flagged outbound",   String(flagged),       "heuristic"),
-      statCard("◐ Source",              SG.backend.isReal() ? "Local service" : "Unavailable", SG.backend.state.platform || "—")
+      statCard("⊘ Unusual",             String(flagged),       "a system program using an unusual port"),
+      statCard("◐ Updated",             new Date().toLocaleTimeString(), "refreshes every 4 seconds")
     );
   }
 
-  function renderTable(conns) {
+  function renderTable(conns, problem) {
     // Wipe existing rows but keep the head
     const old = table.querySelectorAll(".conn-row:not(.head)");
     old.forEach(n => n.remove());
+    table.querySelectorAll(":scope > .muted").forEach(n => n.remove());
 
     if (!conns.length) {
       table.appendChild(
         el("div", {
           class: "muted",
           style: "padding: 20px; text-align: center; font-size: 12px;"
-        }, "No active connections.")
+        }, problem || "No active connections.")
       );
       return;
     }
 
-    conns.forEach(c => {
+    [...conns].sort((a, b) => Number(b.suspicious) - Number(a.suspicious)).forEach(c => {
       const isMock = !c.remoteHost && c.remote;
       const remoteHost = c.remoteHost || c.remote || c.host || "—";
       const remotePort = c.remotePort != null ? c.remotePort : c.port;
@@ -128,12 +130,17 @@ SG.router.register("watch", function (view) {
           ),
           el("div", { class: "mono tiny muted" }, remotePort != null ? String(remotePort) : "—"),
           el("div", { class: "tiny muted" }, stateOrProto),
-          c.suspicious
-            ? el("button", { class: "btn btn-sm btn-danger" }, "Block")
-            : el("button", { class: "btn btn-sm btn-ghost" }, "Inspect")
+          isPublic(remoteHost)
+            ? el("a", { class: "btn btn-sm " + (c.suspicious ? "btn-danger" : "btn-ghost"), target: "_blank", rel: "noopener",
+                href: "https://www.virustotal.com/gui/ip-address/" + encodeURIComponent(remoteHost) }, "Look up")
+            : el("span", { class: "tiny muted" }, "this network")
         )
       );
     });
+  }
+
+  function isPublic(host) {
+    return /^[0-9a-f.:]+$/i.test(host) && !/^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.|::1?$|fe80:|f[cd])/i.test(host);
   }
 
   function statCard(label, value, sub) {
@@ -143,4 +150,4 @@ SG.router.register("watch", function (view) {
       el("div", { class: "tiny muted", style: "margin-top: 2px;" }, sub)
     );
   }
-}, { title: "SentivoWatch", sub: "Real-time network monitor · per-process connections" });
+}, { title: "Network connections", sub: "Which programs are connected right now" });

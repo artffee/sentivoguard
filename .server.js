@@ -35,8 +35,8 @@ const L   = require("./server/license");
 const RELEASE = require('./server/release-config').load();
 const OS_ = require("./server/tool-os");
 
-// Start the real-time watcher daemon as soon as the server boots.
-// Monitoring starts only after a verified license enables it.
+// Monitoring is started by the app window, so the user's on/off choice counts.
+// While desktop-release.json has freeBeta, no license is needed.
 
 const ROOT = __dirname;
 const PORT = (process.env.SG_PORT && Number(process.env.SG_PORT)) || 4173;
@@ -44,7 +44,7 @@ const HOST = "127.0.0.1";
 const { createGuard, staticFile } = require('./server/local-security');
 const guard = createGuard(PORT, process.env.SG_LOCAL_TOKEN);
 let activeLicense = null;
-const hasRealtime = () => activeLicense && L.verify(activeLicense).ok && L.verify(activeLicense).tier.realtime;
+const hasRealtime = () => RELEASE.freeBeta || activeLicense && L.verify(activeLicense).ok && L.verify(activeLicense).tier.realtime;
 setInterval(() => { if (!hasRealtime()) W.stop(); }, 30000).unref();
 
 const TYPES = {
@@ -111,6 +111,7 @@ async function api(req, res, pathname) {
         node:     process.version,
         version: require('./package.json').version,
         channel: RELEASE.channel,
+        freeBeta: RELEASE.freeBeta,
         capabilities: {
           connections:      process.platform === "win32",
           clean:            true,
@@ -201,7 +202,7 @@ async function api(req, res, pathname) {
     }
 
     if (pathname === '/api/license/deactivate' && req.method === 'POST') {
-      activeLicense = null; W.stop(); return json(res, 200, { ok: true });
+      activeLicense = null; if (!hasRealtime()) W.stop(); return json(res, 200, { ok: true });
     }
     // ── License ─────────────────────────────────────────────────
     if (pathname === "/api/license/verify" && req.method === "POST") {
@@ -218,7 +219,7 @@ async function api(req, res, pathname) {
             headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token })
           });
           if (response.status === 401 || response.status === 403) {
-            activeLicense = null; W.stop(); return json(res, 403, {ok:false,error:'license_inactive'});
+            activeLicense = null; if (!hasRealtime()) W.stop(); return json(res, 403, {ok:false,error:'license_inactive'});
           }
           if (response.ok) {
             const fresh = await response.json();
@@ -229,7 +230,7 @@ async function api(req, res, pathname) {
       // Don't echo full payload to renderer if invalid — just the error code.
       if (!r.ok) return json(res, 200, { ok: false, error: r.error });
       activeLicense = token;
-      if (r.tier.realtime) W.start(); else W.stop();
+      if (r.tier.realtime) W.start(); else if (!hasRealtime()) W.stop();
       return json(res, 200, {
         ok:       true,
         token,

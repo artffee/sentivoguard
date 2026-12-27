@@ -40,10 +40,14 @@ test('local static server hides source, secrets and path traversal',async()=>{
   for(const p of ['/.env','/.server.js','/server/license.js','/package.json','/styles/%2e%2e/%2e%2e/package.json'])assert.equal((await request(p)).status,404);
   const r=await request('/');assert.ok(r.headers['content-security-policy'].includes("script-src 'self'"));assert.ok(r.headers['set-cookie'][0].includes('HttpOnly'));
 });
-test('mutation rejects form content and watcher requires a signed license',async()=>{
+test('mutation rejects form content; monitoring is free in the beta and can be switched off',async()=>{
   assert.equal((await request('/api/realtime/start',{method:'POST',headers:{cookie,'content-type':'application/x-www-form-urlencoded'},body:'{}'})).status,415);
-  assert.equal((await request('/api/realtime/start',{method:'POST',headers:{cookie,'content-type':'application/json'},body:'{}'})).status,403);
-  const r=await request('/api/realtime/status',{headers:{cookie}});assert.equal(JSON.parse(r.body).running,false);
+  const running=async()=>JSON.parse((await request('/api/realtime/status',{headers:{cookie}})).body).running;
+  const post=url=>request(url,{method:'POST',headers:{cookie,'content-type':'application/json'},body:'{}'});
+  assert.equal(await running(),false);
+  assert.equal((await post('/api/realtime/start')).status,200);assert.equal(await running(),true);
+  await post('/api/license/deactivate');assert.equal(await running(),true);
+  assert.equal((await post('/api/realtime/stop')).status,200);assert.equal(await running(),false);
 });
 test('streaming scan continues after request body ends and returns exact file path',async()=>{
   const dir=path.join(root,'scan');fs.mkdirSync(dir);const file=path.join(dir,'inspect.js');fs.writeFileSync(file,'eval(userInput)');

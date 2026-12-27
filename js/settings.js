@@ -8,7 +8,7 @@ SG.router.register("settings", function (view) {
   const masked  = hasKey ? maskKey(SG.api.getKey()) : "";
 
   const modeLabel =
-    mode === "electron" ? "Electron · secure IPC" :
+    mode === "electron" ? "Ready" :
     mode === "browser"  ? "Unavailable in browser" :
                           "Not configured";
   const modeTag =
@@ -19,7 +19,7 @@ SG.router.register("settings", function (view) {
   const apiCard = el("div", { class: "card" },
     el("div", { class: "between", style: "margin-bottom: 14px;" },
       el("div", {},
-        el("h4", { class: "card-title" }, "Nova AI · Anthropic API key"),
+        el("h4", { class: "card-title" }, "Nova AI (optional)"),
         el("p", { class: "card-sub" },
           "Paste your Anthropic API key to enable real Nova responses. " +
           "Saved using OS encryption in the desktop app. Provider usage is billed to your Anthropic account.")
@@ -75,7 +75,7 @@ SG.router.register("settings", function (view) {
   const vtCard = el("div", { class: "card", style: "margin-top: 14px;" },
     el("div", { class: "between", style: "margin-bottom: 14px;" },
       el("div", {},
-        el("h4", { class: "card-title" }, "VirusTotal API key"),
+        el("h4", { class: "card-title" }, "VirusTotal (optional)"),
         el("p", { class: "card-sub" },
           "Look up file hashes against 70+ commercial AV engines. " +
           "Free tier: 4 requests/minute, 500/day. Sign up at virustotal.com/gui/join-us.")
@@ -114,13 +114,13 @@ SG.router.register("settings", function (view) {
       const tag = document.getElementById("vt-status");
       if (!row || !tag) return;
       if (r.ok && r.configured) {
-        row.firstChild.textContent = "configured (key stored on backend)";
+        row.firstChild.textContent = "Key saved on this computer";
         tag.className = "tag tag-ok";
         tag.textContent = "READY · " + r.rate.day.used + "/" + r.rate.day.limit + " today";
       } else {
-        row.firstChild.textContent = "(not set — Disk Scan won't query VT)";
+        row.firstChild.textContent = "Not set. Scans work without it.";
         tag.className = "tag tag-warn";
-        tag.textContent = "NOT CONFIGURED";
+        tag.textContent = "OPTIONAL";
       }
     });
   } else {
@@ -159,17 +159,23 @@ SG.router.register("settings", function (view) {
   }
 
   const accountCard = el('div', {class:'card'},
-    el('h4', {class:'card-title'}, 'Free Windows beta'),
-    el('p', {}, 'Paid plans are closed. Nova requires your own separately billed Anthropic API key.'),
+    el('h4', {class:'card-title'}, 'Free beta'),
+    el('p', {}, 'Every feature is free during the beta. Nova is optional and uses your own Anthropic API key, which Anthropic bills separately.'),
     settingRow('App version', SG.backend.state.version || window.sentivo?.appVersion || 'Unavailable'));
+
+  const monitorCard = el("div", { class: "card", style: "margin-bottom: 14px;" },
+    el("div", { class: "between" },
+      el("div", {},
+        el("h4", { class: "card-title" }, "Watch new files"),
+        el("p", { class: "card-sub" }, "Checks files as they arrive in Downloads, Desktop, Documents and Temp, and alerts you to dangerous ones. " +
+          "It works while SentivoGuard is running, also from the tray.")),
+      SG.monitorSwitch()));
 
   // ── Danger zone ──
   const dangerCard = el("div", { class: "card", style: "margin-top: 14px; border-color: rgba(230,57,70,0.25);" },
     el("h4", { class: "card-title", style: "color: var(--danger);" }, "Danger zone"),
     el("p", { class: "card-sub" },
-      "These actions wipe local state. Only the renderer's persistence (vault, " +
-      "Nova history, activity, settings) is affected — the underlying " +
-      "tools and scanner engine are untouched."),
+      "These actions delete data SentivoGuard keeps on this computer. Resetting everything also deletes your password vault."),
 
     el("div", { style: "display:flex; gap:8px; margin-top: 8px; flex-wrap: wrap;" },
       el("button", {
@@ -187,7 +193,8 @@ SG.router.register("settings", function (view) {
     )
   );
 
-  view.append(apiCard, vtCard, accountCard, dangerCard);
+  view.append(monitorCard, vtCard, apiCard, accountCard, dangerCard);
+  apiCard.style.marginTop = accountCard.style.marginTop = "14px";
 
   // ── helpers ──
   function inputEl(attrs) {
@@ -212,12 +219,14 @@ SG.router.register("settings", function (view) {
       if (!confirm("That doesn't look like an Anthropic key (expected prefix sk-ant-…). Save anyway?")) return;
     }
     try { await SG.api.setKey(v); } catch (e) { alert(e.message); return; }
+    SG.nova.refreshMode();
     SG.activity_log.log("ok", "✓", "<b>Settings</b> · Anthropic API key configured");
     SG.router.go("settings");
   }
   async function clearKey() {
     if (!confirm("Remove the saved API key? Nova will be unavailable.")) return;
     await SG.api.clearKey();
+    SG.nova.refreshMode();
     SG.activity_log.log("info", "↓", "<b>Settings</b> · Anthropic API key removed");
     SG.router.go("settings");
   }
@@ -234,6 +243,7 @@ SG.router.register("settings", function (view) {
   function confirmFull() {
     if (!confirm("Wipe ALL local SentivoGuard state — vault, Nova history, settings? This cannot be undone.")) return;
     SG.store.reset();
+    location.hash = "";
     location.reload();
   }
   function settingRow(label, value) {
@@ -255,4 +265,4 @@ SG.router.register("settings", function (view) {
     if (k.length <= 10) return k;
     return k.slice(0, 10) + "…" + k.slice(-4);
   }
-}, { title: "Settings", sub: "API key · plan · local data" });
+}, { title: "Settings", sub: "Monitoring, optional services and local data" });

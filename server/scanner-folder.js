@@ -4,6 +4,7 @@ const fs   = require("fs");
 const path = require("path");
 const { walk, lineOf } = require("./walker");
 const { PATTERNS, EXTS } = require("./patterns");
+const { strongFindings } = require("./file-inspector");
 
 const MAX_BYTES_PER_FILE = 200_000;
 const MAX_FINDINGS       = 200;
@@ -26,6 +27,9 @@ async function scanFolder(target) {
     let content;
     try { content = fs.readFileSync(file, "utf8").slice(0, MAX_BYTES_PER_FILE); }
     catch { continue; }
+
+    const relative = path.relative(abs, file).replace(/\\/g, "/") || path.basename(file);
+    for (const found of strongFindings(content, file)) findings.push({ ...found, file: relative });
 
     for (const [category, items] of Object.entries(PATTERNS)) {
       for (const { regex, severity, message } of items) {

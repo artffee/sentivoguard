@@ -1,4 +1,5 @@
 {
   "channel": "production",
-  "licenseOrigin": "https://sentivoguard.com"
+  "licenseOrigin": "https://sentivoguard.com",
+  "freeBeta": true
 }

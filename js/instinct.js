@@ -1,260 +1,91 @@
-// Instinct Scanner view — 7 scanners, no simulated findings.
-
+// Package check: one thing at a time, chosen by the user.
 SG.router.register("instinct", function (view) {
   const el = SG.el;
+  const kinds = [
+    { id: "folder", name: "Folder",            hint: "Any folder with scripts or code", scan: "scanFolder",    pick: "folder", files: true },
+    { id: "npm",    name: "npm package",       hint: "Folder that contains package.json", scan: "scanNpm",     pick: "folder", files: true },
+    { id: "pip",    name: "Python package",    hint: "Unpacked Python package folder", scan: "scanPip",        pick: "folder", files: true },
+    { id: "gem",    name: "Ruby gem",          hint: "Unpacked gem folder", scan: "scanGem",                   pick: "folder", files: true },
+    { id: "github", name: "GitHub repository", hint: "https://github.com/owner/project (needs Git)", scan: "scanGithub" },
+    { id: "ext",    name: "Browser extension", hint: ".crx, .xpi or .zip file", scan: "scanExtension",         pick: "extension" },
+    { id: "docker", name: "Docker image",      hint: "Image name, such as node:22-alpine (needs Docker)", scan: "scanDocker" }
+  ];
+  const labels = { CLEAN: ["v-clean", "Nothing suspicious found"], CAUTION: ["v-caution", "Worth a look"], SUSPICIOUS: ["v-suspicious", "Suspicious code found"] };
 
-  // Header summary card
-  const realBadge = SG.backend.isReal()
-    ? el("span", { class: "tag tag-ok" }, "BACKEND CONNECTED")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE — open via http://127.0.0.1:4173");
+  let kind = kinds[0], busy = false;
+  const select = el("select", { class: "field-control", "aria-label": "What to check", onchange: e => { kind = kinds.find(k => k.id === e.target.value); choose(); } },
+    ...kinds.map(k => el("option", { value: k.id }, k.name)));
+  const input = el("input", { type: "text", class: "field-control", "aria-label": "Location", style: "flex:1;min-width:260px" });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+  const browse = el("button", { class: "btn btn-ghost", onclick: async () => {
+    const chosen = await window.sentivo.pickPath(kind.pick);
+    if (chosen) input.value = chosen;
+  } }, "Browse…");
+  const go = el("button", { class: "btn btn-primary", onclick: () => run() }, "Check");
+  const results = el("div", { "aria-live": "polite" });
 
-  const summary = el("div", { class: "card", style: "margin-bottom: 16px;" },
-    el("div", { class: "between" },
-      el("div", {},
-        el("div", { class: "caps muted" }, "Instinct v2 · Security Engine"),
-        el("h3", { style: "margin: 4px 0 6px; font-size: 18px;" },
-          "7-Scanner parallel AI engine"),
-        el("div", { class: "muted", style: "font-size: 12.5px;" },
-          "Scan local files, packages, repositories, Docker images, and browser extensions. Findings require review.")
-      ),
-      el("div", { class: "row" },
-        realBadge,
-        el("button", {
-          class: "btn btn-primary",
-          onclick: () => runAll()
-        }, "▶ Scan All")
-      )
-    )
-  );
+  view.append(
+    el("div", { class: "card", style: "margin-bottom:16px" },
+      el("h3", { style: "margin:0 0 6px" }, "Check code before you use it"),
+      el("p", { class: "muted", style: "margin:0 0 14px" }, "Looks for password theft, hidden code, reverse shells, miners and risky install scripts. Many honest packages use some of these techniques, so read each finding before deciding."),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, select, input, browse, go)),
+    results);
+  choose();
 
-  const scannerGrid = el("div", { class: "scanner-grid" },
-    ...SG.scanners.map(s => scannerCard(s))
-  );
+  function choose() {
+    input.value = "";
+    input.placeholder = kind.hint;
+    browse.style.display = kind.pick && window.sentivo?.pickPath ? "" : "none";
+    results.replaceChildren();
+  }
+  function note(text) { results.replaceChildren(el("div", { class: "card" }, text)); }
 
-  // Terminal output
-  const terminalWrap = el("div", { class: "card", style: "padding: 0;" },
-    el("div", {
-      class: "between",
-      style: "padding: 12px 16px; border-bottom: 1px solid var(--bg-4);"
-    },
-      el("div", { class: "row" },
-        el("span", { class: "caps muted" }, "Live Output"),
-        el("span", { id: "scan-target", class: "mono tiny muted" }, "")
-      ),
-      el("div", { id: "scan-verdict-slot" })
-    ),
-    el("div", { class: "terminal", id: "terminal" },
-      el("div", { class: "terminal-line t-dim" },
-        "[•] Instinct v2 · Ready · Pick a scanner. " +
-        (SG.backend.isReal() ? "Real backend online." : "Local service unavailable."))
-    )
-  );
+  async function run() {
+    const target = input.value.trim().replace(/^"|"$/g, "");
+    if (busy) return;
+    if (!target) return note("Choose something to check first.");
+    const current = kind;
+    busy = true; go.disabled = select.disabled = true;
+    note("Checking…");
+    let r;
+    try { r = await SG.backend[current.scan](target); }
+    catch (e) { r = { ok: false, error: "no_backend" }; }
+    busy = false; go.disabled = select.disabled = false;
+    if (!results.isConnected) return;
+    if (!r.ok) return note(SG.explain(r));
+    show(r, current);
+    SG.activity_log.log(r.verdict === "CLEAN" ? "ok" : "warn", "•", "Package check · " + current.name + " · " + (labels[r.verdict] || [0, r.verdict])[1]);
+  }
 
-  // Findings panel — populated dynamically after each scan.
-  const findingsWrap = el("div", {},
-    el("div", { class: "section-head" },
-      el("h3", {}, "Recent findings · Quarantine"),
-      el("span", { class: "section-action" }, "Open quarantine folder →")
-    ),
-    el("div", { class: "findings", id: "findings" },
-      el("div", {
-        class: "muted",
-        style: "padding: 16px; text-align: center; font-size: 12px;"
-      }, "Run a scan to see findings here.")
-    )
-  );
+  function show(r, current) {
+    const [cls, text] = labels[r.verdict] || ["v-caution", r.verdict];
+    const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+    const found = [...r.findings].sort((a, b) => order[a.severity] - order[b.severity]);
+    results.replaceChildren(
+      el("div", { class: "between", style: "margin-bottom:12px" },
+        el("span", { class: "verdict " + cls }, text),
+        el("span", { class: "muted" }, (r.package ? r.package.name + " " + (r.package.version || "") + " · " : "") +
+          (r.stats?.filesScanned != null ? r.stats.filesScanned + " files · " : "") + found.length + (found.length === 1 ? " finding" : " findings"))),
+      el("div", { class: "findings" }, ...found.slice(0, 100).map(f => row(f, r, current))));
+    if (found.length > 100) results.append(el("p", { class: "muted" }, "Showing the 100 most serious of " + found.length + " findings."));
+  }
 
-  view.append(summary, scannerGrid, terminalWrap, findingsWrap);
-
-  // ── helpers ───────────────────────────────────────────────────────
-  // All 7 scanners are now real-backed when the backend is online.
-  const REAL_IDS = new Set(["npm", "folder", "pip", "gem", "github", "docker", "ext"]);
-
-  function dispatchScan(id, target) {
-    switch (id) {
-      case "npm":    return SG.backend.scanNpm(target);
-      case "folder": return SG.backend.scanFolder(target);
-      case "pip":    return SG.backend.scanPip(target);
-      case "gem":    return SG.backend.scanGem(target);
-      case "github": return SG.backend.scanGithub(target);
-      case "docker": return SG.backend.scanDocker(target);
-      case "ext":    return SG.backend.scanExtension(target);
-      default:       return Promise.resolve({ ok: false, error: "unknown_scanner" });
+  function row(f, r, current) {
+    const where = f.file || "";
+    const place = el("span", { class: "finding-loc" }, where + (f.line ? ":" + f.line : ""));
+    let action = null;
+    if (current.files && r.target && where) {
+      const full = f.absolutePath || r.target.replace(/[\\/]+$/, "") + "/" + where;
+      action = el("button", { class: "btn btn-sm btn-ghost", onclick: async () => {
+        if (!confirm("Move this file to quarantine?\n\n" + full + "\n\nYou can put it back at any time.")) return;
+        const q = await SG.backend.quarantine(full, f.severity + " · " + f.message, f);
+        if (!q.ok) return alert(SG.explain(q));
+        action.replaceWith(el("span", { class: "tag tag-warn" }, "IN QUARANTINE"));
+      } }, "Quarantine");
     }
+    return el("div", { class: "finding" },
+      el("div", { class: "finding-sev sev-" + f.severity.toLowerCase() }, f.severity),
+      el("div", { class: "finding-msg" }, el("b", {}, f.message), f.match ? el("div", { class: "mono tiny muted", style: "overflow-wrap:anywhere" }, f.match) : null),
+      el("div", { class: "row", style: "gap:8px" }, place, action));
   }
-
-  function scannerCard(s) {
-    const isReal = SG.backend.isReal() && REAL_IDS.has(s.id);
-    return el("div", { class: "scanner-card" },
-      el("div", { class: "scanner-head" },
-        el("div", {},
-          el("h4", { class: "scanner-name" }, s.name,
-            isReal ? el("span", { class: "tag tag-ok",
-              style: "margin-left: 8px; font-size: 9px; padding: 1px 6px;" }, "REAL") : null),
-          el("div", { class: "scanner-mod" }, s.module)
-        ),
-        el("button", {
-          class: "btn btn-ghost btn-sm",
-          onclick: () => runScanner(s)
-        }, "▶ Run")
-      ),
-      el("div", { class: "scanner-desc" }, s.desc),
-      el("div", { class: "scanner-input" },
-        el("input", {
-          type: "text",
-          id: "input-" + s.id,
-          value: SG.scanDefaults[s.id] || ""
-        })
-      )
-    );
-  }
-
-  function runScanner(s) {
-    const target = document.getElementById("input-" + s.id).value || SG.scanDefaults[s.id];
-    document.getElementById("scan-target").textContent = "$ instinct " + s.id + " " + target;
-
-    if (SG.backend.isReal() && REAL_IDS.has(s.id)) {
-      runReal(s, target);
-    } else {
-      streamScript(s.id, null, target);
-    }
-  }
-
-  function runAll() {
-    document.getElementById("scan-target").textContent = "$ instinct scan-all";
-    const ids = SG.scanners.map(s => s.id);
-    let i = 0;
-    const next = () => {
-      if (i >= ids.length) return;
-      const s = SG.scanners[i];
-      const target = document.getElementById("input-" + s.id).value || SG.scanDefaults[s.id];
-      if (SG.backend.isReal() && REAL_IDS.has(s.id)) {
-        runReal(s, target, () => { i++; setTimeout(next, 350); });
-      } else {
-        streamScript(s.id, () => { i++; setTimeout(next, 350); }, target);
-      }
-    };
-    next();
-  }
-
-  // ── REAL backend run ──────────────────────────────────────────────
-  async function runReal(scanner, target, done) {
-    const term = document.getElementById("terminal");
-    const slot = document.getElementById("scan-verdict-slot");
-    term.innerHTML = "";
-    slot.innerHTML = "";
-    addLine(term, "info", "$ instinct " + scanner.id + " " + target);
-    addLine(term, "dim", "─".repeat(54));
-    addLine(term, "info", "[i] " + scanner.name + " · live backend scan...");
-
-    const result = await dispatchScan(scanner.id, target);
-
-    if (!result.ok) {
-      addLine(term, "danger", "[X] Backend error: " + (result.error || "unknown") +
-                              (result.target ? " (" + result.target + ")" : ""));
-      slot.appendChild(el("span", { class: "verdict v-suspicious" }, "● ERROR"));
-      if (done) done();
-      return;
-    }
-
-    // Stream-render the structured findings.
-    const stats = result.stats || {};
-    addLine(term, "dim", "    " + (stats.filesScanned || 0) + " files scanned · " +
-                                   (stats.elapsedMs    || 0) + " ms · " +
-                                   (stats.findingsCount || result.findings.length) + " findings");
-
-    if (result.package) {
-      addLine(term, "dim", "    package: " + result.package.name + "@" + (result.package.version || "?") +
-                            (result.package.license ? " · license: " + result.package.license : ""));
-    }
-
-    addLine(term, "dim", "");
-
-    if (!result.findings.length) {
-      addLine(term, "ok", "[✓] No findings — surface scan complete");
-    } else {
-      // Group by category
-      const byCategory = {};
-      for (const f of result.findings) (byCategory[f.category] = byCategory[f.category] || []).push(f);
-      for (const cat of Object.keys(byCategory)) {
-        addLine(term, "dim", "    " + cat.replace(/_/g, " ") + " (" + byCategory[cat].length + ")...");
-        for (const f of byCategory[cat].slice(0, 6)) {
-          const cls = f.severity === "HIGH" ? "danger" : f.severity === "MEDIUM" ? "warn" : "info";
-          const symbol = f.severity === "HIGH" ? "[X]" : f.severity === "MEDIUM" ? "[!]" : "[~]";
-          const where = f.line ? f.file + ":" + f.line : f.file;
-          addLine(term, cls, symbol + " " + f.severity + " — " + f.message + " · " + where);
-        }
-        if (byCategory[cat].length > 6) {
-          addLine(term, "dim", "    … " + (byCategory[cat].length - 6) + " more");
-        }
-      }
-    }
-
-    addLine(term, "dim", "");
-    const cls = result.verdict === "CLEAN" ? "v-clean" : result.verdict === "CAUTION" ? "v-caution" : "v-suspicious";
-    const lineClass = result.verdict === "CLEAN" ? "ok" : result.verdict === "CAUTION" ? "warn" : "danger";
-    addLine(term, lineClass, "VERDICT: " + result.verdict +
-                              "  ·  " + (result.findings.length) + " findings  ·  exit " + result.exitCode);
-    slot.appendChild(el("span", { class: "verdict " + cls }, "● " + result.verdict));
-
-    // Render findings panel
-    renderFindings(result.findings, scanner, target);
-
-    // Activity log
-    SG.activity_log.log(lineClass, result.verdict === "CLEAN" ? "✓" : result.verdict === "CAUTION" ? "!" : "X",
-      "<b>Instinct · " + scanner.name + "</b> · REAL · " + result.verdict +
-      " · <span class='mono'>" + escapeHtml(target) + "</span>");
-
-    if (done) done();
-  }
-
-  function renderFindings(findings, scanner, target) {
-    const wrap = document.getElementById("findings");
-    wrap.innerHTML = "";
-    if (!findings.length) {
-      wrap.appendChild(el("div", {
-        class: "muted",
-        style: "padding: 16px; text-align: center; font-size: 12px;"
-      }, "No findings — clean."));
-      return;
-    }
-    findings.slice(0, 30).forEach(f => {
-      const sevClass = f.severity === "HIGH" ? "high" : f.severity === "MEDIUM" ? "medium" : "low";
-      wrap.appendChild(
-        el("div", { class: "finding" },
-          el("div", { class: "finding-sev sev-" + sevClass }, f.severity),
-          el("div", { class: "finding-msg" },
-            el("b", {}, f.message), " ",
-            el("span", { class: "muted tiny" }, "[" + f.category.replace(/_/g, " ") + "]")
-          ),
-          el("div", { class: "row" },
-            el("span", { class: "finding-loc" }, f.line ? f.file + ":" + f.line : f.file),
-            el("button", { class: "btn btn-sm btn-ghost", style: "margin-left:10px;" }, "Quarantine")
-          )
-        )
-      );
-    });
-  }
-
-  function streamScript(id, done) {
-    document.getElementById('terminal').textContent = 'Scan unavailable. No checks were performed.';
-    document.getElementById('scan-verdict-slot').textContent = 'Not scanned';
-    if (done) done();
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, ch => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[ch]));
-  }
-
-  function addLine(term, t, l) {
-    const node = el("div", { class: "terminal-line t-" + t }, l);
-    term.appendChild(node);
-    term.scrollTop = term.scrollHeight;
-  }
-
-}, {
-  title: "Instinct Scanner",
-  sub: "Pattern-based scans · requires the local service"
-});
+}, { title: "Package check", sub: "Folders, packages, repositories and extensions" });

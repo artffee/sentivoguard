@@ -25,6 +25,8 @@ test('desktop build configuration is accepted by the installed electron-builder 
 test('release configuration pins production and requires a distinct HTTPS sandbox origin', () => {
   assert.equal(validate({channel:'production',licenseOrigin:'https://sentivoguard.com'}).channel, 'production');
   assert.equal(validate({channel:'sandbox',licenseOrigin:'https://test.example.com'}).channel, 'sandbox');
+  assert.equal(validate({channel:'production',licenseOrigin:'https://sentivoguard.com'}).freeBeta, false);
+  assert.equal(validate({channel:'production',licenseOrigin:'https://sentivoguard.com',freeBeta:true}).freeBeta, true);
   for (const origin of ['https://sentivoguard.com', 'https://www.sentivoguard.com', 'http://test.example.com', 'https://test.example.com/path', 'https://test.example.com?x=1', 'https://user:pass@test.example.com']) {
     assert.throws(() => validate({channel:'sandbox',licenseOrigin:origin}));
   }

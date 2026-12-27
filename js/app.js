@@ -11,7 +11,7 @@
   });
 
   // Top bar buttons
-  document.getElementById("quick-scan").addEventListener("click", () => SG.router.go("diskscan"));
+  document.getElementById("quick-scan").addEventListener("click", quickScan);
   document.getElementById("open-nova").addEventListener("click",  () => SG.nova.open());
 
   // Backend health probe — must complete before first view render so views can
@@ -25,30 +25,27 @@
 
   // Listen for nav events from the Electron tray menu.
   if (window.sentivo && window.sentivo.onNav) {
-    window.sentivo.onNav((route) => SG.router.go(route));
+    window.sentivo.onNav((route) => route === "quickscan" ? quickScan() : SG.router.go(route));
   }
 
-  // Subscribe to the real-time file event stream (SSE).
-  // Real-time monitoring is a Plus/Ultimate feature — gate it.
-  const realtimeAllowed = !SG.license || SG.license.has("realtime");
-  if (SG.backend.isReal() && SG.realtime && realtimeAllowed) {
-    SG.realtime.start();
-    // Ask once for desktop-notification permission so HIGH events can pop up.
-    if ("Notification" in window && Notification.permission === "default") {
-      // Defer until a later interaction — Chrome rejects on-load asks.
-      setTimeout(() => Notification.requestPermission().catch(() => {}), 4000);
-    }
-  }
+  // Watch new files unless the user switched it off.
+  if (SG.backend.isReal() && SG.store.get("monitoring", true)) await SG.realtime.enable();
 
   // Initial route from hash, fallback to dashboard
   const initial = (location.hash || "#dashboard").slice(1);
   SG.router.go(initial);
 
-  // Init Nova chat panel
+  // Init Nova chat panel. Its shortcut only appears once a key is set.
   SG.nova.init();
+  SG.nova.refreshMode();
 
   // Re-render the backend badge on probe state changes.
   document.addEventListener("sg:backend", injectBackendBadge);
+
+  function quickScan() {
+    SG.startQuickScan = true;
+    SG.router.go("diskscan");
+  }
 
   function injectBackendBadge() {
     let badge = document.getElementById("backend-badge");
@@ -62,12 +59,11 @@
     }
     if (SG.backend.isReal()) {
       badge.className = "status-pill status-ok";
-      badge.innerHTML = '<span class="status-dot"></span> Real backend · ' +
-                        (SG.backend.state.platform || "ok");
+      badge.innerHTML = '<span class="status-dot"></span> Scanner ready';
     } else {
       badge.className = "status-pill status-warn";
       badge.innerHTML = '<span class="status-dot"></span> Service unavailable';
-      badge.title = "Open via http://127.0.0.1:4173 to enable real scans";
+      badge.title = "Restart SentivoGuard to use the scanner";
     }
   }
 })();

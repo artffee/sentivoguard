@@ -1,13 +1,12 @@
 // SentivoGuard — real-time file watcher daemon.
-// Watches Downloads + Temp + AppData/Roaming for new files, runs cheap
-// heuristics (filename + location + size), and pushes findings to subscribed
-// SSE clients via the eventBus.
+// Watches Downloads, Desktop, Documents, Temp and AppData/Roaming. New files get the same checks
+// as a disk scan, once they have finished being written.
 
 const fs   = require("fs");
 const path = require("path");
 const os   = require("os");
 
-const { SUSPICIOUS_NAMES, locationRisk, EXTS } = require("./patterns");
+const { inspectFile, isScript, isProgram } = require("./file-inspector");
 const { isWhitelisted } = require("./quarantine");
 
 // ─── Pub/sub event bus ─────────────────────────────────────────────
@@ -30,9 +29,11 @@ const state = {
 
 const MAX_RECENT = 200;
 
-// Debounce: same path within N ms → single event.
-const debounceMs = 1500;
-const lastSeen = new Map();
+// Wait until a file has been quiet for this long before reading it.
+const SETTLE_MS = 1200;
+const MAX_PENDING = 2000;
+const pending = new Map();      // path → timer
+const inspected = new Map();    // path → "size:mtime" already checked
 
 function defaultPaths() {
   const home  = os.homedir();
@@ -41,6 +42,7 @@ function defaultPaths() {
   return [
     path.join(home, "Downloads"),
     path.join(home, "Desktop"),
+    path.join(home, "Documents"),
     os.tmpdir(),
     path.join(local, "Temp"),
     roam
@@ -50,26 +52,28 @@ function defaultPaths() {
 function safeExists(p) { try { fs.accessSync(p); return true; } catch { return false; } }
 
 function isInteresting(filePath) {
-  const lower = filePath.toLowerCase();
-  return EXTS.disk_text  .some(e => lower.endsWith(e)) ||
-         EXTS.disk_binary.some(e => lower.endsWith(e));
+  return isScript(filePath) || isProgram(filePath) ||
+    /\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp3|mp4|avi|mov|zip)$/i.test(filePath);
 }
 
-function inspect(filePath) {
-  const findings = [];
-  const base = path.basename(filePath);
+function schedule(full, root, eventType) {
+  if (!isInteresting(full)) return;
+  if (!pending.has(full) && pending.size >= MAX_PENDING) return;
+  clearTimeout(pending.get(full));
+  pending.set(full, setTimeout(() => { pending.delete(full); check(full, root, eventType).catch(() => {}); }, SETTLE_MS));
+}
 
-  for (const rule of SUSPICIOUS_NAMES) {
-    if (rule.rx.test(base)) {
-      findings.push({ severity: rule.severity, message: rule.message, kind: "name" });
-      break;
-    }
-  }
-
-  const loc = locationRisk(filePath);
-  if (loc) findings.push({ severity: loc.severity, message: loc.message, kind: "location" });
-
-  return findings;
+async function check(full, root, eventType) {
+  let stat;
+  try { stat = await fs.promises.lstat(full); } catch { return; }   // already gone
+  if (!stat.isFile() || !state.running || isWhitelisted(full)) return;
+  const stamp = stat.size + ":" + stat.mtimeMs;
+  if (inspected.get(full) === stamp) return;
+  if (inspected.size > 5000) inspected.clear();
+  inspected.set(full, stamp);
+  const { findings } = await inspectFile(full, stat);
+  record({ type: "file_event", eventType, path: full, name: path.basename(full), size: stat.size,
+    mtime: stat.mtimeMs, watchedRoot: root, findings, ts: Date.now() });
 }
 
 function record(ev) {
@@ -91,40 +95,20 @@ function start(paths) {
       w = fs.watch(p, { recursive: true }, (eventType, filename) => {
         if (!filename) return;
 
-        const full = path.join(p, filename);
-
-        // Debounce
-        const now = Date.now();
-        const last = lastSeen.get(full) || 0;
-        if (now - last < debounceMs) return;
-        lastSeen.set(full, now);
-
-        // Only flag files that exist (filter out deletes)
-        let stat;
-        try { stat = fs.statSync(full); } catch { return; }
-        if (!stat.isFile()) return;
-        if (isWhitelisted(full)) return;
-        if (!isInteresting(full)) return;
-
-        const findings = inspect(full);
-        const ev = {
-          type:     "file_event",
-          eventType,
-          path:     full,
-          name:     path.basename(full),
-          size:     stat.size,
-          mtime:    stat.mtimeMs,
-          watchedRoot: p,
-          findings,
-          ts:       now
-        };
-        record(ev);
+        schedule(path.join(p, filename), p, eventType);
       });
     } catch (e) {
       publish({ type: "error", message: "Could not watch " + p + ": " + e.message, ts: Date.now() });
       continue;
     }
-    if (w) state.watchers.push(w);
+    if (!w) continue;
+    // Without a listener, one folder disappearing would stop the whole service.
+    w.on("error", () => {
+      try { w.close(); } catch {}
+      state.watchers = state.watchers.filter(x => x !== w);
+      state.running = state.watchers.length > 0;
+    });
+    state.watchers.push(w);
   }
 
   state.running = state.watchers.length > 0;
@@ -137,6 +121,8 @@ function stop() {
     try { w.close(); } catch {}
   }
   state.watchers = [];
+  for (const timer of pending.values()) clearTimeout(timer);
+  pending.clear();
   state.running = false;
   publish({ type: "stopped", ts: Date.now() });
 }

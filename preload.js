@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld("sentivo", {
   askNova: messages => ipcRenderer.invoke('nova-ask', messages),
   novaKey: (operation, value) => ipcRenderer.invoke('nova-key', operation, value),
 
+  pickPath: kind => ipcRenderer.invoke('pick-path', kind),
+  openWindowsScreen: name => ipcRenderer.invoke('open-windows-screen', name),
+
   // Nav events from the tray menu (Run Quick Scan / Open Quarantine).
   onNav: (cb) => ipcRenderer.on("nav", (_e, route) => cb(route)),
 

@@ -1,8 +1,7 @@
 // Streaming disk scanner.
 //   - Async generator yields three event types: "progress", "finding", "complete".
 //   - Walks directories breadth-first using fs.promises (non-blocking).
-//   - For text scripts: applies PATTERNS + SHELL_PATTERNS.
-//   - For executables: applies SUSPICIOUS_NAMES + locationRisk heuristics.
+//   - Every file goes through file-inspector.js (content, name and location).
 //   - Yields to the event loop every 100 files so the server stays responsive.
 //   - Caller can stop iteration any time (e.g. on client disconnect) — the
 //     async generator simply isn't pulled again.
@@ -12,9 +11,8 @@ const fsp  = require("fs").promises;
 const path = require("path");
 const os   = require("os");
 
-const { PATTERNS, SHELL_PATTERNS, EXTS, SUSPICIOUS_NAMES, locationRisk } = require("./patterns");
-const { computeVerdict, snippet } = require("./scanner-folder");
-const { lineOf } = require("./walker");
+const { inspectFile } = require("./file-inspector");
+const { computeVerdict } = require("./scanner-folder");
 const { isWhitelisted } = require("./quarantine");
 
 const SKIP_DIR_NAMES = new Set([
@@ -25,8 +23,6 @@ const SKIP_DIR_NAMES = new Set([
   "$Recycle.Bin", "$RECYCLE.BIN", "System Volume Information",
   "Windows", "WinSxS", "DriverStore"   // skip OS internals on full-disk scans
 ]);
-
-const MAX_BYTES_PER_FILE = 200_000;
 
 // Build the standard preset of "risky" directories on Windows.
 function quickScanPaths() {
@@ -53,88 +49,11 @@ function safeExists(p) {
   try { fs.accessSync(p); return true; } catch { return false; }
 }
 
-function isTextExt(name)    { return EXTS.disk_text  .some(e => name.toLowerCase().endsWith(e)); }
-function isBinaryExt(name)  { return EXTS.disk_binary.some(e => name.toLowerCase().endsWith(e)); }
-
-// Apply ALL patterns (general + shell-specific) to text content.
-function scanText(content, file, baseDir) {
-  const out = [];
-  const all = [
-    ...Object.entries(PATTERNS),
-    ...Object.entries(SHELL_PATTERNS)
-  ];
-  for (const [category, items] of all) {
-    for (const { regex, severity, message } of items) {
-      regex.lastIndex = 0;
-      let m;
-      let countForThisRule = 0;
-      while ((m = regex.exec(content)) !== null && countForThisRule < 3) {
-        out.push({
-          severity,
-          category,
-          file:    rel(file, baseDir),
-          line:    lineOf(content, m.index),
-          match:   snippet(m[0]),
-          message
-        });
-        countForThisRule++;
-        if (out.length >= 50) return out;
-      }
-    }
-  }
-  return out;
-}
-
 function rel(f, base) {
   try {
     const r = path.relative(base, f);
     return r && !r.startsWith("..") ? r.replace(/\\/g, "/") : f.replace(/\\/g, "/");
   } catch { return f.replace(/\\/g, "/"); }
-}
-
-// Check the filename + location for a binary/script file. Cheap, no I/O.
-function inspectFileMeta(file, baseDir, stats) {
-  const out = [];
-  const base = path.basename(file);
-
-  for (const rule of SUSPICIOUS_NAMES) {
-    if (rule.rx.test(base)) {
-      out.push({
-        severity: rule.severity,
-        category: "suspicious_name",
-        file:     rel(file, baseDir),
-        line:     0,
-        match:    base,
-        message:  rule.message
-      });
-      break;
-    }
-  }
-
-  const loc = locationRisk(file);
-  if (loc) {
-    out.push({
-      severity: loc.severity,
-      category: "suspicious_location",
-      file:     rel(file, baseDir),
-      line:     0,
-      match:    base,
-      message:  loc.message
-    });
-  }
-
-  if (stats && stats.size > 0 && stats.size < 256 && /\.(exe|dll|scr)$/i.test(base)) {
-    out.push({
-      severity: "LOW",
-      category: "anomalous_size",
-      file:     rel(file, baseDir),
-      line:     0,
-      match:    `${stats.size} bytes`,
-      message:  "Unusually small executable (often droppers / launchers)"
-    });
-  }
-
-  return out;
 }
 
 /**
@@ -199,41 +118,16 @@ async function* scanDisk(opts = {}) {
         visited.add(full);
         filesScanned++;
 
-        // Cheap stat for size-based heuristics
         let st;
-        try { st = await fsp.stat(full); } catch { /* ignore */ }
+        try { st = await fsp.stat(full); } catch { skipped++; continue; }
 
-        // Binary files: name + location heuristics only.
-        if (isBinaryExt(e.name)) {
-          const meta = inspectFileMeta(full, baseDir, st);
-          for (const f of meta) {
-            findings.push(f);
-            yield { type: "finding", ...f, absolutePath: full, root: baseDir, confidence: "heuristic" };
-          }
-        } else if (isTextExt(e.name) && st && st.size > 0 && st.size < 5_000_000) {
-          // Text scripts: read + pattern scan (skip if > 5 MB to avoid massive logs).
-          let content;
-          try { content = (await fsp.readFile(full, "utf8")).slice(0, MAX_BYTES_PER_FILE); }
-          catch { continue; }
-          if (st.size > MAX_BYTES_PER_FILE) truncated++;
-          const hits = scanText(content, full, baseDir);
-          for (const f of hits) {
-            findings.push(f);
-            yield { type: "finding", ...f, absolutePath: full, root: baseDir, confidence: "heuristic" };
-          }
-          // Also run name/location for scripts.
-          const meta = inspectFileMeta(full, baseDir, st);
-          for (const f of meta) {
-            findings.push(f);
-            yield { type: "finding", ...f, absolutePath: full, root: baseDir, confidence: "heuristic" };
-          }
-        } else {
-          // For everything else, at least check the filename heuristic.
-          const meta = inspectFileMeta(full, baseDir, st);
-          for (const f of meta) {
-            findings.push(f);
-            yield { type: "finding", ...f, absolutePath: full, root: baseDir, confidence: "heuristic" };
-          }
+        const result = await inspectFile(full, st);
+        if (result.truncated) truncated++;
+        if (result.unreadable) skipped++;
+        for (const found of result.findings) {
+          const f = { ...found, file: rel(full, baseDir) };
+          findings.push(f);
+          yield { type: "finding", ...f, absolutePath: full, root: baseDir, confidence: "heuristic" };
         }
 
         // Yield progress every 100 files (and yield to event loop).
@@ -253,7 +147,7 @@ async function* scanDisk(opts = {}) {
     type: "complete",
     verdict: isAborted() || filesScanned >= maxFiles ? 'INCOMPLETE' : verdict.label,
     coverage: { limited: true, fileLimitReached: filesScanned >= maxFiles, skipped, truncated,
-      note: 'Script patterns and file metadata only. No binary content analysis. No findings does not prove a file is safe.' },
+      note: 'Checks scripts, file names, locations and disguised programs. Programs are not analysed inside. No findings does not prove a file is safe.' },
     exitCode: verdict.exit,
     aborted: isAborted(),
     stats: {

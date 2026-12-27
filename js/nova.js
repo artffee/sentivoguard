@@ -16,18 +16,28 @@ SG.nova = (function () {
   function open()  { panel().classList.remove("hidden"); document.getElementById("nova-text").focus(); }
   function close() { panel().classList.add("hidden"); }
 
+  // Hide the shortcut until Nova can actually answer.
+  function refreshMode() {
+    const ready = SG.api.getMode() === 'electron';
+    document.getElementById('open-nova').style.display = ready ? '' : 'none';
+    document.getElementById('nova-text').disabled = !ready;
+    sendBtn().disabled = !ready;
+    if (!history.length) rehydrate();
+    if (!ready) chips().style.display = 'none';
+  }
+
   function reset() {
     history = [];
     SG.store.set(HIST_KEY, history);
     messages().innerHTML = "";
-    chips().style.display = "";
     addBot(welcome(), { persist: false });
+    chips().style.display = SG.api.getMode() === 'electron' ? '' : 'none';
   }
 
   function welcome() {
     return SG.api.getMode() === 'electron'
       ? 'Nova is configured. Paste scan findings to discuss them. Conversations are sent to Anthropic and billed to your API account. I cannot run scans or change your settings.'
-      : 'Nova is unavailable. Configure your own Anthropic API key in desktop Settings. No simulated security answers are provided.';
+      : 'Nova needs your own Anthropic API key. Add it in Settings to start. Everything else in SentivoGuard works without it.';
   }
 
   function addUser(text) {
@@ -97,11 +107,11 @@ SG.nova = (function () {
     if (!reply.ok) {
       const detail = reply.detail ? "\n\n`" + reply.detail.slice(0, 200) + "`" : "";
       let msg;
-      if (reply.error === "no_key") {
+      if (reply.error === "no_key" || reply.error?.startsWith("Nova is not configured")) {
         msg = "I need an API key to talk to Claude. Open **Settings** (sidebar) and paste your `sk-ant-…` key.";
-      } else if (reply.error?.startsWith("http_401")) {
+      } else if (reply.error === "provider_401") {
         msg = "Anthropic rejected the API key (`401`). Open **Settings** and re-enter it." + detail;
-      } else if (reply.error?.startsWith("http_429")) {
+      } else if (reply.error === "provider_429") {
         msg = "Rate-limited by Anthropic (`429`). Wait a moment and retry." + detail;
       } else {
         msg = "Connection error: `" + (reply.error || "unknown") + "`." + detail;
@@ -180,5 +190,5 @@ SG.nova = (function () {
     rehydrate();
   }
 
-  return { init, open, close, reset, send, rehydrate };
+  return { init, open, close, reset, send, rehydrate, refreshMode };
 })();

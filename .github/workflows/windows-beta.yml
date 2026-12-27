@@ -1,0 +1,59 @@
+# Builds the installer, installs it on Windows and drives the installed app.
+# The result is an unsigned TEST build for the owner. It is not a release:
+# nothing here publishes to the website or opens customer downloads.
+name: Windows beta test
+on:
+  workflow_dispatch:
+  push:
+    branches: [improve/usable-beta]
+permissions:
+  contents: read
+jobs:
+  install-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - run: npm run build:win -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install like a customer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter SentivoGuard.exe | Select-Object -First 1
+          if (-not $exe) { throw 'SentivoGuard.exe was not installed' }
+          "APP_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          Get-FileHash $setup.FullName -Algorithm SHA256 | Format-List
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - name: Use the installed app
+        shell: pwsh
+        run: node tools/e2e-desktop.js "$env:APP_EXE" shots
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $dir = Split-Path $env:APP_EXE
+          $un = Get-ChildItem $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
+          Start-Process $un.FullName -ArgumentList '/S' -Wait
+          Start-Sleep 8
+          if (Test-Path $env:APP_EXE) { throw 'Uninstall left the program behind' }
+          'Uninstalled cleanly'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: shots
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-test-installer
+          path: dist/*.exe
+          retention-days: 1

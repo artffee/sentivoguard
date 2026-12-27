@@ -41,6 +41,44 @@ SG.realtime = (function () {
     connected = false;
   }
 
+  // Switch monitoring on or off for good (remembered between starts).
+  async function setServer(on) {
+    try {
+      const r = await fetch("/api/realtime/" + (on ? "start" : "stop"),
+        { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      return r.ok;
+    } catch { return false; }
+  }
+  async function enable() {
+    if (!await setServer(true)) return false;
+    SG.store.set("monitoring", true);
+    start();
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    return true;
+  }
+  async function disable() {
+    if (!await setServer(false)) return false;
+    SG.store.set("monitoring", false);
+    stop();
+    return true;
+  }
+
+  // Files that need a decision. Shown on the dashboard until handled.
+  function alerts() { return SG.store.get("alerts", []); }
+  function resolveAlert(path) {
+    SG.store.set("alerts", alerts().filter(a => a.path !== path));
+    document.dispatchEvent(new CustomEvent("sg:alerts"));
+  }
+  function addAlert(ev, top) {
+    const seen = SG.store.get("lastAlertTs", 0);
+    if (ev.ts <= seen) return false;             // already shown before a reconnect
+    SG.store.set("lastAlertTs", ev.ts);
+    SG.store.set("alerts", [{ path: ev.path, name: ev.name, severity: top.severity, category: top.category, message: top.message, ts: ev.ts },
+      ...alerts().filter(a => a.path !== ev.path)].slice(0, 30));
+    document.dispatchEvent(new CustomEvent("sg:alerts"));
+    return true;
+  }
+
   function isConnected() { return connected; }
   function getStatus() { return lastStatus; }
 
@@ -69,6 +107,9 @@ SG.realtime = (function () {
       const med  = findings.find(f => f.severity === "MEDIUM");
       const top  = high || med || findings[0];
 
+      // Low findings are normal in honest files, so they never interrupt.
+      if (!top || top.severity === "LOW" || !addAlert(ev, top)) return;
+
       const fname = ev.name || ev.path;
       const escaped = escapeHtml(fname);
       const pathShort = (ev.path || "").length > 60
@@ -89,7 +130,7 @@ SG.realtime = (function () {
         // Optional desktop notification on HIGH (only if user has granted).
         if (top.severity === "HIGH" && "Notification" in window &&
             Notification.permission === "granted") {
-          new Notification("SentivoGuard · HIGH severity file", {
+          new Notification("SentivoGuard found a dangerous file", {
             body: top.message + "\n" + ev.path,
             silent: false
           });
@@ -105,5 +146,5 @@ SG.realtime = (function () {
     }[ch]));
   }
 
-  return { start, stop, isConnected, getStatus };
+  return { start, stop, enable, disable, alerts, resolveAlert, isConnected, getStatus };
 })();

@@ -31,7 +31,8 @@ async function main() {
     assert.equal(health.ok,true); assert.ok(health.version);
     assert.equal((await fetch(base+'/api/health')).status,403);
     assert.equal((await fetch(base+'/server/license-public.pem',{headers})).status,404);
-    assert.equal((await fetch(base+'/api/realtime/start',{method:'POST',headers,body:'{}'})).status,403);
+    assert.equal((await fetch(base+'/api/realtime/start',{method:'POST',headers,body:'{}'})).status,health.freeBeta ? 200 : 403);
+    await fetch(base+'/api/realtime/stop',{method:'POST',headers,body:'{}'});
     const scanDir = path.join(dir,'fixtures'); fs.mkdirSync(scanDir);
     const fixture = path.join(scanDir,'inspect.js'); fs.writeFileSync(fixture,'eval(userInput)');
     const response = await fetch(base+'/api/scan/disk',{method:'POST',headers,body:JSON.stringify({quick:false,target:scanDir})});
@@ -39,7 +40,7 @@ async function main() {
     const events = (await response.text()).trim().split('\n').map(JSON.parse);
     assert.equal(events.find(e => e.type === 'complete').stats.filesScanned,1);
     assert.equal(events.find(e => e.type === 'finding').absolutePath,fixture);
-    console.log(JSON.stringify({packagedBackend:'passed',version:health.version,channel:health.channel,checks:['ASAR startup','authenticated health','source protection','unlicensed monitoring denied','scan fixture'],windowsInstallation:'not tested'},null,2));
+    console.log(JSON.stringify({packagedBackend:'passed',version:health.version,channel:health.channel,checks:['ASAR startup','authenticated health','source protection','monitoring access','scan fixture'],windowsInstallation:'not tested'},null,2));
   } finally {
     if (child && child.exitCode === null && child.signalCode === null && child.pid) {
       const exited = new Promise(r => child.once('exit',r)); child.kill(); await exited;

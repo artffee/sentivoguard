@@ -7,6 +7,7 @@ SG.router.register("diskscan", function (view) {
   let scanning   = false;
   let abortFn    = null;
   let findings   = [];
+  const handled  = new Map();     // path → what the user did with it
   let stats      = { filesScanned: 0, dirsScanned: 0, findings: 0, elapsed: 0 };
   let presetPaths = [];
 
@@ -27,19 +28,18 @@ SG.router.register("diskscan", function (view) {
 
   // ── UI ────────────────────────────────────────────────────────────
   const realBadge = SG.backend.isReal()
-    ? el("span", { class: "tag tag-ok" }, "BACKEND CONNECTED")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE — open via http://127.0.0.1:4173");
+    ? el("span", { class: "tag tag-ok" }, "READY")
+    : el("span", { class: "tag tag-warn" }, "UNAVAILABLE");
 
   const heroCard = el("div", { class: "card", style: "margin-bottom: 14px;" },
     el("div", { class: "between" },
       el("div", { style: "max-width: 70%;" },
-        el("div", { class: "caps muted" }, "Real-time disk scan · streaming"),
+        el("div", { class: "caps muted" }, "Scan"),
         el("h3", { style: "margin: 4px 0 6px; font-size: 18px;" },
           "Scan your computer for threats"),
         el("p", { class: "muted", style: "font-size: 12.5px; margin: 0;" },
-          "Walks tens of thousands of files, applies 8+ pattern categories to scripts, " +
-          "and flags suspicious filenames + risky locations (Temp, AppData, Startup). " +
-          "Quick Scan covers the locations malware most often lives. Custom Scan walks any path you give it.")
+          "A quick scan checks Downloads, Desktop, Documents, Temp and the places programs start from. " +
+          "It looks for harmful scripts, disguised programs and suspicious file names. It does not look inside programs, so keep Windows Defender on.")
       ),
       realBadge
     ),
@@ -55,7 +55,7 @@ SG.router.register("diskscan", function (view) {
     const i = document.createElement("input");
     i.type = "text";
     i.id = "diskscan-target";
-    i.placeholder = "C:\\Users\\you\\Downloads (or any path)";
+    i.placeholder = "Choose or paste a folder";
     i.style.cssText =
       "width: 100%; background: var(--bg-3); border: 1px solid var(--bg-4); " +
       "color: var(--fg-0); padding: 9px 12px; border-radius: 6px; " +
@@ -66,24 +66,29 @@ SG.router.register("diskscan", function (view) {
   const controls = el("div", { class: "card", style: "margin-bottom: 14px;" },
     el("div", { class: "between" },
       el("div", { style: "flex: 1; margin-right: 14px;" },
-        el("div", { class: "caps muted", style: "margin-bottom: 6px;" }, "Custom path (optional)"),
+        el("div", { class: "caps muted", style: "margin-bottom: 6px;" }, "Or scan one folder"),
         customInput
       ),
       el("div", { class: "row", style: "gap: 8px;" },
-        el("button", {
+        window.sentivo?.pickPath ? el("button", {
           class: "btn btn-ghost",
-          id:   "btn-quick",
-          onclick: () => start({ quick: true })
-        }, "▶ Quick Scan"),
+          id: "btn-browse",
+          onclick: async () => { const p = await window.sentivo.pickPath("folder"); if (p) customInput.value = p; }
+        }, "Browse…") : null,
         el("button", {
           class: "btn btn-primary",
+          id:   "btn-quick",
+          onclick: () => start({ quick: true })
+        }, "Quick scan"),
+        el("button", {
+          class: "btn btn-ghost",
           id:   "btn-custom",
           onclick: () => {
-            const t = customInput.value.trim();
-            if (!t) { alert("Enter a path to scan."); return; }
+            const t = customInput.value.trim().replace(/^"|"$/g, "");
+            if (!t) { alert("Choose a folder first."); return; }
             start({ target: t });
           }
-        }, "▶ Custom Scan"),
+        }, "Scan folder"),
         el("button", {
           class: "btn btn-danger hidden",
           id:   "btn-cancel",
@@ -126,17 +131,21 @@ SG.router.register("diskscan", function (view) {
     el("div", { class: "between",
                 style: "padding: 12px 16px; border-bottom: 1px solid var(--bg-4);" },
       el("div", { class: "caps muted" },
-        "Live findings · ",
+        "Findings · ",
         el("span", { id: "findings-counter", class: "mono" }, "0")),
       el("button", {
         class: "btn btn-ghost btn-sm",
         onclick: () => exportFindings()
-      }, "↓ Export JSON")
+      }, "Save list")
     ),
     el("div", { id: "findings-list", style: "max-height: 480px; overflow-y: auto;" })
   );
 
   view.append(heroCard, controls, progressCard, sevSummary, findingsCard);
+  if (SG.startQuickScan) {
+    SG.startQuickScan = false;
+    setTimeout(() => { if (heroCard.isConnected) start({ quick: true }); }, 0);
+  }
 
   // ── Helpers ───────────────────────────────────────────────────────
   function stat(label, value, id) {
@@ -159,9 +168,13 @@ SG.router.register("diskscan", function (view) {
     sevSummary.append(
       sevPill("HIGH", high, "tag-danger"),
       sevPill("MEDIUM", med, "tag-warn"),
-      sevPill("LOW", low, ""),
-      sevPill("Total", findings.length, "tag-ok")
+      sevPill("LOW", low, "")
     );
+    if (low) sevSummary.append(el("button", { class: "btn btn-ghost btn-sm", onclick: () => {
+      const list = document.getElementById("findings-list");
+      list.classList.toggle("show-low");
+      renderSummary();
+    } }, document.getElementById("findings-list").classList.contains("show-low") ? "Hide LOW" : "Show LOW (usually harmless)"));
   }
 
   function appendFinding(f) {
@@ -186,7 +199,7 @@ SG.router.register("diskscan", function (view) {
         el("button", {
           class: "btn btn-sm btn-ghost",
           onclick: () => doVtLookup(absPath, vtSlot)
-        }, "↗ VT"),
+        }, "VirusTotal"),
         el("button", {
           class: "btn btn-sm btn-danger",
           onclick: () => doQuarantine(absPath, f, row, status)
@@ -194,7 +207,7 @@ SG.router.register("diskscan", function (view) {
         el("button", {
           class: "btn btn-sm btn-ghost",
           onclick: () => doWhitelist(absPath, row, status)
-        }, "Whitelist")
+        }, "Trust")
       );
     }
 
@@ -211,7 +224,11 @@ SG.router.register("diskscan", function (view) {
       ),
       el("div", { class: "row" }, status, actions)
     );
-    wrap.appendChild(row);
+    row.dataset.severity = f.severity;
+    if (handled.has(absPath)) { row.style.opacity = "0.5"; status.replaceChildren(el("span", { class: "tag tag-warn" }, handled.get(absPath))); actions.replaceChildren(); }
+    const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+    const after = [...wrap.children].find(n => rank[n.dataset.severity] > rank[f.severity]);
+    wrap.insertBefore(row, after || null);
     document.getElementById("findings-counter").textContent = String(findings.length);
   }
 
@@ -227,24 +244,18 @@ SG.router.register("diskscan", function (view) {
 
   async function doQuarantine(absPath, f, row, statusEl) {
     if (!confirm("Quarantine this file?\n\n" + absPath +
-                 "\n\nIt will be moved to ~/.sentivoguard/quarantine/ and renamed. " +
-                 "You can restore it from the Quarantine view at any time.")) return;
+                 "\n\nIt can no longer run there. You can put it back from Quarantine at any time.")) return;
     const reason = (f.severity || "?") + " · " + (f.category || "?") + " · " + (f.message || "");
     const r = await SG.backend.quarantine(absPath, reason, f);
     if (!r.ok) {
-      alert("Quarantine failed: " + (r.error || "unknown") +
-            (r.detail ? "\n\n" + r.detail : ""));
+      alert(SG.explain(r));
       return;
     }
     SG.activity_log.log("warn", "⚓",
       "<b>Quarantine</b> · moved <b>" + escapeHtml(r.item.originalName) + "</b> · " + reason.slice(0, 60));
-    // Mark the row visually
-    row.style.opacity = "0.5";
-    statusEl.innerHTML = "";
-    statusEl.appendChild(el("span", { class: "tag tag-warn" }, "QUARANTINED"));
-    // Hide action buttons
-    const actions = row.querySelector(".row:last-child .row");
-    if (actions) actions.innerHTML = "";
+    handled.set(absPath, "IN QUARANTINE");
+    SG.realtime.resolveAlert(absPath);
+    rerenderFindings();
   }
 
   async function doVtLookup(absPath, slot) {
@@ -284,20 +295,17 @@ SG.router.register("diskscan", function (view) {
   }
 
   async function doWhitelist(absPath, row, statusEl) {
-    if (!confirm("Add this path to the whitelist?\n\n" + absPath +
-                 "\n\nFuture scans will skip this file (and any file under it if it's a directory).")) return;
+    if (!confirm("Trust this file?\n\n" + absPath +
+                 "\n\nFuture scans will skip it. You can undo this in Quarantine.")) return;
     const r = await SG.backend.whitelistAdd(absPath);
     if (!r.ok) {
-      alert("Whitelist failed: " + (r.error || "unknown"));
+      alert(SG.explain(r));
       return;
     }
     SG.activity_log.log("info", "+",
       "<b>Whitelist</b> · added <span class='mono'>" + escapeHtml(absPath).slice(0, 80) + "</span>");
-    row.style.opacity = "0.5";
-    statusEl.innerHTML = "";
-    statusEl.appendChild(el("span", { class: "tag tag-ok" }, "WHITELISTED"));
-    const actions = row.querySelector(".row:last-child .row");
-    if (actions) actions.innerHTML = "";
+    handled.set(absPath, "TRUSTED");
+    rerenderFindings();
   }
 
   function escapeHtml(s) {
@@ -335,7 +343,7 @@ SG.router.register("diskscan", function (view) {
   function start(opts) {
     if (scanning) return;
     if (!SG.backend.isReal()) {
-      alert("Backend offline. Open the app via http://127.0.0.1:4173 (with the Node backend running) to enable real scanning.");
+      alert(SG.explain({ error: "no_backend" }));
       return;
     }
     scanning = true;
@@ -353,11 +361,15 @@ SG.router.register("diskscan", function (view) {
     document.getElementById("progress-title").textContent = "Scanning…";
     renderSummary();
 
-    const handle = SG.backend.scanDisk(opts, onEvent);
+    handled.clear();
+    document.getElementById("fix-panel")?.remove();
+    const handle = SG.backend.scanDisk({ maxFiles: 200000, ...opts }, onEvent);
+    let completed = false;
     abortFn = handle.abort;
-    handle.promise.then(() => finish(false));
+    handle.promise.then(() => { if (!completed) finish(false); });
 
     function onEvent(ev) {
+      if (!heroCard.isConnected) { handle.abort(); return; }     // user left this screen
       switch (ev.type) {
         case "start":
           document.getElementById("progress-title").textContent =
@@ -373,6 +385,7 @@ SG.router.register("diskscan", function (view) {
           renderSummary();
           break;
         case "complete":
+          completed = true;
           stats = ev.stats;
           SG.store.set('lastScan', { at: Date.now(), verdict: ev.verdict, files: stats.filesScanned, findings: stats.findingsCount, coverage: ev.coverage });
           document.getElementById("files-scanned").textContent =
@@ -383,20 +396,21 @@ SG.router.register("diskscan", function (view) {
           document.getElementById("progress-bar").style.width = "100%";
 
           const v = ev.verdict;
+          const words = { CLEAN: "Nothing suspicious", CAUTION: "Worth a look", SUSPICIOUS: "Dangerous files", INCOMPLETE: "Not finished" };
           const cls = v === "CLEAN" ? "v-clean" : v === "CAUTION" ? "v-caution" : "v-suspicious";
           document.getElementById("progress-verdict-slot").innerHTML = "";
           document.getElementById("progress-verdict-slot").appendChild(
-            el("span", { class: "verdict " + cls }, "● " + v)
+            el("span", { class: "verdict " + cls }, words[v] || v)
           );
           document.getElementById("progress-title").textContent =
-            ev.aborted ? "Cancelled" : "Scan complete · " + v + ' · Heuristic checks only' +
-              (ev.coverage ? ' · ' + ev.coverage.skipped + ' skipped · ' + ev.coverage.truncated + ' partially read' : '');
+            ev.aborted ? "Cancelled" : v === "INCOMPLETE" ? "Stopped at the file limit. Scan single folders to check the rest." : "Scan complete";
+          document.getElementById("progress-current").textContent = ev.coverage ? ev.coverage.skipped + " folders or files skipped (system, build or protected)" : "";
 
           // Activity feed
           const aType = v === "CLEAN" ? "ok" : v === "CAUTION" ? "warn" : "danger";
           const aIcon = v === "CLEAN" ? "✓" : v === "CAUTION" ? "!" : "X";
           SG.activity_log.log(aType, aIcon,
-            "<b>Disk Scan</b> · REAL · " + v + " · " +
+            "<b>Scan</b> · " + (words[v] || v) + " · " +
             ev.stats.filesScanned.toLocaleString() + " files · " +
             findings.length + " findings");
 
@@ -406,7 +420,8 @@ SG.router.register("diskscan", function (view) {
           finish(true);
           break;
         case "error":
-          document.getElementById("progress-title").textContent = "Error: " + (ev.error || "unknown");
+          completed = true;
+          document.getElementById("progress-title").textContent = SG.explain(ev);
           finish(false);
           break;
       }
@@ -422,7 +437,7 @@ SG.router.register("diskscan", function (view) {
     if (!natural) {
       // User clicked cancel before completion; show that explicitly.
       const t = document.getElementById("progress-title");
-      if (t && t.textContent === "Scanning…") t.textContent = "Cancelled";
+      if (t && !t.textContent.startsWith("Error")) t.textContent = "Cancelled";
     }
   }
 
@@ -443,25 +458,20 @@ SG.router.register("diskscan", function (view) {
       el("div", { class: "between" },
         el("div", {},
           el("h4", { class: "card-title", style: "color: var(--danger);" },
-            "▲ Recommended fixes"),
+            "What to do now"),
           el("p", { class: "card-sub" },
-            "Bulk-action the most severe findings. Quarantine moves files to safe storage " +
-            "(reversible from the Quarantine view); Whitelist marks them as trusted forever.")
+            "Files marked HIGH show strong signs of being harmful. Check the MEDIUM ones yourself first, because honest programs can look similar.")
         )
       ),
       el("div", { class: "row", style: "gap: 8px; margin-top: 8px; flex-wrap: wrap;" },
         high.length ? el("button", {
           class: "btn btn-danger",
           onclick: () => bulkQuarantine(high, "HIGH")
-        }, "Quarantine all " + high.length + " HIGH") : null,
-        med.length ? el("button", {
-          class: "btn btn-ghost",
-          onclick: () => bulkQuarantine([...high, ...med], "HIGH+MEDIUM")
-        }, "Quarantine all " + (high.length + med.length) + " HIGH+MEDIUM") : null,
+        }, "Quarantine all HIGH (" + uniqueFiles(high).length + ")") : null,
         el("button", {
           class: "btn btn-ghost",
           onclick: () => SG.router.go("quarantine")
-        }, "Open Quarantine →")
+        }, "Open quarantine")
       ),
       el("div", { id: "fix-progress", class: "muted tiny", style: "margin-top: 10px; display: none;" })
     );
@@ -471,19 +481,24 @@ SG.router.register("diskscan", function (view) {
     findingsCard.parentNode.insertBefore(panel, findingsCard);
   }
 
+  // One file can have several findings.
+  function uniqueFiles(items) {
+    return [...new Map(items.filter(f => !handled.has(resolveAbs(f))).map(f => [resolveAbs(f), f])).values()];
+  }
+
   async function bulkQuarantine(items, label) {
-    if (!items.length) return;
-    if (!confirm("Quarantine " + items.length + " file" + (items.length === 1 ? "" : "s") + " (" + label + ")?\n\n" +
-                 "Each file will be moved to ~/.sentivoguard/quarantine/, " +
-                 "renamed to a defanged .bin extension, and tracked in a manifest with SHA-256 for restore." +
-                 "\n\nNothing is permanently deleted. Proceed?")) return;
+    const files = uniqueFiles(items);
+    if (!files.length) return;
+    if (!confirm("Move " + files.length + " file" + (files.length === 1 ? "" : "s") + " to quarantine?\n\n" +
+                 files.slice(0, 12).map(f => resolveAbs(f)).join("\n") + (files.length > 12 ? "\n… and " + (files.length - 12) + " more" : "") +
+                 "\n\nNothing is deleted. You can put files back at any time.")) return;
 
     const progressEl = document.getElementById("fix-progress");
     progressEl.style.display = "block";
-    progressEl.textContent = "Quarantining 0 of " + items.length + "…";
+    progressEl.textContent = "Moving " + files.length + " files…";
 
     // Build payload — send bulk in one request.
-    const payload = items.map(f => ({
+    const payload = files.map(f => ({
       path:    resolveAbs(f),
       reason:  f.severity + " · " + f.category + " · " + (f.message || "").slice(0, 200),
       finding: f
@@ -497,22 +512,15 @@ SG.router.register("diskscan", function (view) {
       return;
     }
 
-    progressEl.textContent = "Done. " + r.successCount + " quarantined · " + r.errorCount + " failed.";
+    progressEl.textContent = "Done. " + r.successCount + " moved to quarantine" + (r.errorCount ? " · " + r.errorCount + " could not be moved: " + SG.explain(r.results.find(x => !x.ok)) : ".");
 
     SG.activity_log.log("warn", "⚓",
       "<b>Disk Scan · Bulk fix</b> · " + label + " · " +
       r.successCount + " quarantined · " + r.errorCount + " failed");
 
-    // Update each finding row's visual state
-    const quarantinedPaths = new Set(
-      r.results.filter(x => x.ok).map(x => x.item.originalPath.toLowerCase())
-    );
-    document.querySelectorAll("#findings-list .finding").forEach(row => {
-      // We can't tie row to finding without an id, so refresh the panel
-      // by toggling all rows that match the resolved path of one of our findings.
-    });
-    // Easier: re-render. But re-rendering would lose state. Instead just rerender findings.
+    for (const x of r.results) if (x.ok) { handled.set(x.path, "IN QUARANTINE"); SG.realtime.resolveAlert(x.path); }
     rerenderFindings();
+    document.getElementById("fix-panel")?.querySelectorAll("button.btn-danger, button[data-bulk]").forEach(b => b.remove());
   }
 
   function rerenderFindings() {
@@ -521,6 +529,6 @@ SG.router.register("diskscan", function (view) {
   }
 
 }, {
-  title: "Disk Scan",
-  sub: "Antivirus-style scan · streaming · pattern + heuristic + location-based detection"
+  title: "Scan my PC",
+  sub: "Find dangerous files and move them to quarantine"
 });

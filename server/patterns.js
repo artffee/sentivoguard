@@ -27,7 +27,7 @@ const PATTERNS = {
   ],
 
   network_exfil: [
-    p(/https?:\/\/[a-z0-9-]+\.(?:onion|bit|ml|ga|cf|tk|gq)/gi, HIGH,
+    p(/https?:\/\/(?:[a-z0-9-]+\.)+(?:onion|bit|ml|ga|cf|tk|gq)(?![a-z0-9.-])/gi, HIGH,
       "Connection to suspicious TLD (onion/bit/ml/ga/cf/tk/gq)"),
     p(/(?:axios|fetch|got|node-fetch|request)\s*\(\s*['"`]https?:\/\/(?:\d{1,3}\.){3}\d{1,3}/g, MEDIUM,
       "Outbound HTTP to a raw IP literal"),
@@ -209,7 +209,7 @@ const SUSPICIOUS_NAMES = [
     message: "Double extension — disguised as document/image" },
   { rx: /^[a-f0-9]{16,}\.(?:exe|scr)$/i,            severity: MEDIUM,
     message: "Hex-encoded filename (common malware payload naming)" },
-  { rx: /^(invoice|receipt|order|payment|delivery|tracking|resume|cv|salary|payslip)[_\- ]?\w*\.(?:exe|scr|com|js|vbs|jar)$/i,
+  { rx: /^(invoice|receipt|order|payment|delivery|tracking|resume|cv|salary|payslip)[_\- ]?\w*\.(?:exe|scr|com|pif|vbs|jar)$/i,
     severity: HIGH,
     message: "Phishing-themed executable filename" }
 ];
@@ -218,11 +218,12 @@ const SUSPICIOUS_NAMES = [
 function locationRisk(filePath) {
   const lower = filePath.toLowerCase().replace(/\\/g, "/");
 
-  if (/\/appdata\/local\/temp\/.*\.(exe|dll|scr|bat|cmd|ps1|vbs|js)$/i.test(lower))
-    return { severity: HIGH, message: "Executable / script in user Temp directory" };
+  // Installers unpack here all the time, so this is a hint and not proof.
+  if (/\/appdata\/local\/temp\/.*\.(exe|scr|bat|cmd|ps1|vbs)$/i.test(lower))
+    return { severity: LOW, message: "Program or script in the Temp folder" };
 
-  if (/\/windows\/temp\/.*\.(exe|dll|scr|bat|ps1)$/i.test(lower))
-    return { severity: HIGH, message: "Executable in Windows Temp directory" };
+  if (/\/windows\/temp\/.*\.(exe|scr|bat|ps1)$/i.test(lower))
+    return { severity: LOW, message: "Program or script in the Windows Temp folder" };
 
   if (/\/downloads\/.*\.(scr|pif|com|hta|jse|wsh)$/i.test(lower))
     return { severity: HIGH, message: "Rare-extension executable in Downloads" };
@@ -230,9 +231,9 @@ function locationRisk(filePath) {
   if (/\/downloads\/.*\.(exe|msi|bat|cmd|ps1)$/i.test(lower))
     return { severity: LOW, message: "Executable in Downloads — verify the source" };
 
-  if (/\/appdata\/roaming\/.*\.(exe|dll|scr)$/i.test(lower) &&
+  if (/\/appdata\/roaming\/.*\.(exe|scr)$/i.test(lower) &&
       !/\/(microsoft|google|mozilla|discord|spotify|zoom|slack|notion|code|cursor|github desktop|figma|telegram desktop|signal|adobe|nvidia|riot games|epic games|steam)\//i.test(lower))
-    return { severity: MEDIUM, message: "Executable in AppData\\Roaming outside known-vendor folders" };
+    return { severity: LOW, message: "Executable in AppData\\Roaming outside known-vendor folders" };
 
   if (/\/start menu\/programs\/startup\/.*\.(exe|bat|cmd|vbs|ps1|lnk)$/i.test(lower))
     return { severity: MEDIUM, message: "Auto-starting item in Startup folder (verify it's expected)" };

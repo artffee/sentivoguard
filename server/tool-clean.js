@@ -34,11 +34,10 @@ function categories() {
     { id: "prefetch", name: "Prefetch", paths: [
       path.join(process.env.SystemRoot || "C:\\Windows", "Prefetch")
     ]},
-    { id: "dnscache", name: "DNS Cache", paths: [], dynamic: "dns" },
+    { id: "dnscache", name: "DNS cache", paths: [], dynamic: "dns" },
     { id: "thumbs", name: "Thumbnail Cache", paths: [
       path.join(local, "Microsoft", "Windows", "Explorer")
     ], filter: f => /thumbcache_|iconcache_/i.test(f) },
-    { id: "logs", name: "Windows Event Logs", paths: [], dynamic: "logs" },
     { id: "recycle", name: "Recycle Bin", paths: [], dynamic: "recycle" }
   ];
 }
@@ -104,8 +103,6 @@ async function clean(selectedIds, opts = {}) {
           ["-NoProfile", "-NonInteractive", "-Command",
            "Clear-RecycleBin -Force -ErrorAction SilentlyContinue"]);
       } catch {}
-    } else if (c.dynamic === "logs") {
-      // Skipped — clearing event logs requires admin and removes audit data.
     } else {
       for (const p of c.paths) {
         try { fs.accessSync(p); } catch { continue; }

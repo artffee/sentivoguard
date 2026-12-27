@@ -9,16 +9,18 @@ const fs        = require("fs");
 const path      = require("path");
 const os        = require("os");
 
-const PS_TIMEOUT_MS = 8_000;
+const PS_TIMEOUT_MS = 30_000;
 
 function powershell(script, timeoutMs = PS_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
     const ps = spawn("powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+       "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue';\n" + script],
       { windowsHide: true });
     let stdout = "", stderr = "";
+    ps.stdout.setEncoding("utf8");
     const timer = setTimeout(() => { try { ps.kill(); } catch {}; reject(new Error("timeout")); }, timeoutMs);
-    ps.stdout.on("data", (d) => stdout += d.toString());
+    ps.stdout.on("data", (d) => stdout += d);
     ps.stderr.on("data", (d) => stderr += d.toString());
     ps.on("close", (code) => {
       clearTimeout(timer);
@@ -153,7 +155,7 @@ async function driversList(limit = 100) {
     }
   `;
   try {
-    const out  = await powershell(script, 12_000);
+    const out  = await powershell(script);
     const data = JSON.parse(out);
     return { ok: true, source: "powershell", ...data };
   } catch (e) {

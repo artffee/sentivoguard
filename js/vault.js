@@ -103,7 +103,7 @@ SG.router.register("vault", function (view) {
         SG.vaultItems = [];
         SG.persist("vaultItems");
         SG.activity_log.log("ok", "✓",
-          "<b>SentivoVault</b> · encrypted with master password (" + items.length + " entries)");
+          "<b>Vault</b> · encrypted with master password (" + items.length + " entries)");
         // Now unlock with the password we just set.
         M.items = items;
         M.password = pw;             // needed to re-encrypt later saves
@@ -155,7 +155,7 @@ SG.router.register("vault", function (view) {
               SG.store.del("vaultVerifier");
               SG.vaultItems = [];
               SG.persist("vaultItems");
-              SG.activity_log.log("danger", "X", "<b>SentivoVault</b> · wiped (forgot password)");
+              SG.activity_log.log("danger", "X", "<b>Vault</b> · wiped (forgot password)");
               SG.router.go("vault");
             }
           }, "Wipe vault & restart")
@@ -206,7 +206,7 @@ SG.router.register("vault", function (view) {
         M.items = Array.isArray(items) ? items : [];
         M.password = pw;             // held only in memory
         M.lastUseTs = Date.now();
-        SG.activity_log.log("ok", "✓", "<b>SentivoVault</b> · unlocked");
+        SG.activity_log.log("ok", "✓", "<b>Vault</b> · unlocked");
         SG.router.go("vault");
       } catch (e) {
         err.classList.remove("hidden");
@@ -230,7 +230,8 @@ SG.router.register("vault", function (view) {
         ),
         el("div", { class: "row" },
           el("button", { class: "btn btn-ghost", onclick: startCreate }, "+ New entry"),
-          el("button", { class: "btn btn-ghost", onclick: exportBackup }, "↓ Export"),
+          el("button", { class: "btn btn-ghost", onclick: importBackup }, "Import"),
+          el("button", { class: "btn btn-ghost", onclick: exportBackup }, "Export"),
           el("button", { class: "btn btn-danger", onclick: () => lockVault(false) }, "🔒 Lock")
         )
       ),
@@ -439,12 +440,12 @@ SG.router.register("vault", function (view) {
       if (M.creating) {
         M.items.push(next);
         SG.activity_log.log("ok", "+",
-          "<b>SentivoVault</b> · added <b>" + escapeHtml(next.site) + "</b>");
+          "<b>Vault</b> · added <b>" + escapeHtml(next.site) + "</b>");
       } else {
         const idx = M.items.findIndex(v => v.id === M.selected.id);
         if (idx >= 0) M.items[idx] = next;
         SG.activity_log.log("info", "✎",
-          "<b>SentivoVault</b> · updated <b>" + escapeHtml(next.site) + "</b>");
+          "<b>Vault</b> · updated <b>" + escapeHtml(next.site) + "</b>");
       }
       await persistEncrypted();
       M.selected = next;
@@ -460,12 +461,38 @@ SG.router.register("vault", function (view) {
       M.items = M.items.filter(v => v.id !== M.selected.id);
       await persistEncrypted();
       SG.activity_log.log("warn", "−",
-        "<b>SentivoVault</b> · deleted <b>" + escapeHtml(removed.site) + "</b>");
+        "<b>Vault</b> · deleted <b>" + escapeHtml(removed.site) + "</b>");
       M.selected = M.items[0] || null;
       SG.router.go("vault");
     }
 
+    function importBackup() {
+      const picker = document.createElement("input");
+      picker.type = "file"; picker.accept = ".json,application/json";
+      picker.onchange = async () => {
+        let list;
+        try { list = JSON.parse(await picker.files[0].text()); } catch { list = null; }
+        const text = v => typeof v === "string" ? v.slice(0, 5000) : "";
+        const valid = Array.isArray(list) ? list.filter(x => x && typeof x.site === "string" && x.site && typeof x.password === "string") : [];
+        if (!valid.length) { alert("That file is not a SentivoGuard vault export."); return; }
+        if (M.items === null) return;                       // locked while choosing
+        const key = x => x.site + "\n" + (x.user || "") + "\n" + x.password;
+        const have = new Set(M.items.map(key));
+        const fresh = valid.filter(x => !have.has(key(x))).map(x => {
+          const clean = {};
+          for (const k in x) if (typeof x[k] === "string") clean[k] = text(x[k]);
+          return { ...clean, id: crypto.randomUUID() };
+        });
+        M.items.push(...fresh);
+        await persistEncrypted();
+        alert(fresh.length + " entries added. " + (valid.length - fresh.length) + " were already here.");
+        SG.router.go("vault");
+      };
+      picker.click();
+    }
+
     function exportBackup() {
+      if (!confirm("The exported file is NOT encrypted. Anyone who opens it can read your passwords.\n\nStore it somewhere safe and delete it when you no longer need it. Continue?")) return;
       const blob = new Blob([JSON.stringify(M.items, null, 2)],
                             { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -476,7 +503,7 @@ SG.router.register("vault", function (view) {
       a.click();
       URL.revokeObjectURL(url);
       SG.activity_log.log("info", "↓",
-        "<b>SentivoVault</b> · exported plaintext backup (" + M.items.length + " entries)");
+        "<b>Vault</b> · exported plaintext backup (" + M.items.length + " entries)");
     }
 
     async function persistEncrypted() {
@@ -514,7 +541,7 @@ SG.router.register("vault", function (view) {
     M.revealed = false;
     M.editing  = false;
     M.creating = false;
-    if (!silent) SG.activity_log.log("info", "🔒", "<b>SentivoVault</b> · locked");
+    if (!silent) SG.activity_log.log("info", "🔒", "<b>Vault</b> · locked");
     SG.router.go("vault");
   }
 
@@ -539,4 +566,4 @@ SG.router.register("vault", function (view) {
     return Math.max(0, Math.min(100, s));
   }
 
-}, { title: "SentivoVault", sub: "AES-256-GCM · PBKDF2-200k · master-password gate" });
+}, { title: "Password vault", sub: "Encrypted on this computer with your master password" });

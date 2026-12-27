@@ -484,3 +484,11 @@
   background: linear-gradient(90deg, var(--accent-2), var(--accent-3));
   transition: width 0.3s;
 }
+
+/* Informational findings stay out of the way until asked for. */
+#findings-list:not(.show-low) .finding[data-severity="LOW"] { display: none; }
+.field-control { background: var(--bg-3); border: 1px solid var(--bg-4); color: var(--fg-0); padding: 9px 12px; border-radius: 6px; font: inherit; font-size: 13px; }
+.finding-loc { overflow-wrap: anywhere; }
+@media (max-width: 1200px) { .finding { grid-template-columns: 80px 1fr; } .finding > .row { grid-column: 2; flex-wrap: wrap; } }
+
+.btn, .tag { white-space: nowrap; }

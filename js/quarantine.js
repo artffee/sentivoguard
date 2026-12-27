@@ -8,7 +8,7 @@ SG.router.register("quarantine", function (view) {
   // ── Layout ────────────────────────────────────────────────────────
   const tabs = el("div", { class: "row", style: "gap: 8px; margin-bottom: 14px;" },
     tabBtn("items",     "Quarantined files"),
-    tabBtn("whitelist", "Whitelist")
+    tabBtn("whitelist", "Trusted files")
   );
 
   const body = el("div", { id: "q-body" });
@@ -26,21 +26,19 @@ SG.router.register("quarantine", function (view) {
 
   function headerCard() {
     const realBadge = SG.backend.isReal()
-      ? el("span", { class: "tag tag-ok" }, "BACKEND CONNECTED")
-      : el("span", { class: "tag tag-warn" }, "MOCK MODE");
+      ? el("span", { class: "tag tag-ok" }, "READY")
+      : el("span", { class: "tag tag-warn" }, "UNAVAILABLE");
 
     return el("div", { class: "card", style: "margin-bottom: 14px;" },
       el("div", { class: "between" },
         el("div", { style: "max-width: 70%;" },
-          el("div", { class: "caps muted" }, "Reversible quarantine · SHA-256 verified"),
+          el("div", { class: "caps muted" }, "Safe storage"),
           el("h3", { style: "margin: 4px 0 6px; font-size: 18px;" },
-            "Quarantine & Repair"),
+            "Quarantine"),
           el("p", {
           class: "muted",
           style: "font-size: 12.5px; margin: 0;",
-          html: "Files moved here are renamed, defanged, and held in <span class=\"mono\">~/.sentivoguard/quarantine/</span>. " +
-                "Restore returns them to the exact original path after verifying the SHA-256 hash. " +
-                "Nothing is permanently deleted unless you explicitly delete it."
+          html: "Files here are renamed so they cannot run. Restore puts a file back exactly where it was, after checking that it has not changed. Nothing is deleted unless you delete it."
         })
         ),
         realBadge
@@ -55,8 +53,8 @@ SG.router.register("quarantine", function (view) {
       wrap.innerHTML = "";
       wrap.appendChild(el("div", { class: "placeholder" },
         el("div", { class: "placeholder-icon" }, "⌬"),
-        el("h3", {}, "Backend offline"),
-        el("p", {}, "Open the app at http://127.0.0.1:4173 (with Node backend running) to use the quarantine.")
+        el("h3", {}, "Scanner not running"),
+        el("p", {}, SG.explain({ error: "no_backend" }))
       ));
       return;
     }
@@ -83,9 +81,9 @@ SG.router.register("quarantine", function (view) {
 
     // Stats
     const stats = el("div", { class: "tool-grid-3", style: "margin-bottom: 14px;" },
-      stat("Quarantined items", String(r.count),                 "in ~/.sentivoguard/"),
+      stat("Quarantined items", String(r.count),                 "kept on this computer"),
       stat("Total size",         formatBytes(r.totalSize || 0),  "moved out of original locations"),
-      stat("Reversible",         String(r.count),                "all items have SHA-256 stored")
+      stat("Reversible",         String(r.count),                "can be put back unchanged")
     );
     wrap.appendChild(stats);
 
@@ -93,7 +91,7 @@ SG.router.register("quarantine", function (view) {
       wrap.appendChild(el("div", { class: "placeholder" },
         el("div", { class: "placeholder-icon" }, "✓"),
         el("h3", {}, "Quarantine is empty"),
-        el("p", {}, "Run a Disk Scan and click Quarantine on any HIGH-severity finding to move it here.")
+        el("p", {}, "Files you quarantine from a scan or an alert are kept here.")
       ));
       return;
     }
@@ -310,4 +308,4 @@ SG.router.register("quarantine", function (view) {
     }[ch]));
   }
 
-}, { title: "Quarantine", sub: "Reversible quarantine · SHA-256 verified · whitelist management" });
+}, { title: "Quarantine", sub: "Files that can no longer run, ready to restore or delete" });

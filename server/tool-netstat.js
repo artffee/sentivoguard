@@ -4,14 +4,16 @@
 const { spawn } = require("child_process");
 const os        = require("os");
 
-function powershell(script, timeoutMs = 8000) {
+function powershell(script, timeoutMs = 20000) {
   return new Promise((resolve, reject) => {
     const ps = spawn("powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+       "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue';\n" + script],
       { windowsHide: true });
     let stdout = "", stderr = "";
+    ps.stdout.setEncoding("utf8");
     const timer = setTimeout(() => { try { ps.kill(); } catch {} ; reject(new Error("timeout")); }, timeoutMs);
-    ps.stdout.on("data", d => stdout += d.toString());
+    ps.stdout.on("data", d => stdout += d);
     ps.stderr.on("data", d => stderr += d.toString());
     ps.on("close", code => {
       clearTimeout(timer);
@@ -26,7 +28,7 @@ function netstat() {
   return new Promise((resolve, reject) => {
     const ns = spawn("netstat", ["-ano"], { windowsHide: true });
     let stdout = "";
-    ns.stdout.on("data", d => stdout += d.toString());
+    ns.stdout.on("data", d => stdout += d);
     ns.on("close", () => resolve(stdout));
     ns.on("error", reject);
   });

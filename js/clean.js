@@ -1,29 +1,28 @@
 // SentivoClean — real cache enumeration + safe deletion via /api/clean.
-// Falls back to mock category list when no backend.
 
 SG.router.register("clean", function (view) {
   const el = SG.el;
 
   // ── render shell ──
   const realBadge = SG.backend.isReal()
-    ? el("span", { class: "tag tag-ok" }, "REAL CACHE SIZES")
-    : el("span", { class: "tag tag-warn" }, "MOCK MODE");
+    ? el("span", { class: "tag tag-ok" }, "MEASURED")
+    : el("span", { class: "tag tag-warn" }, "UNAVAILABLE");
 
   const totalEl = el("div", { class: "clean-summary-num", id: "clean-total" }, "—");
   const summary = el("div", { class: "clean-summary" },
     el("div", {},
       el("div", { class: "caps muted", style: "display: flex; gap: 10px; align-items:center;" },
-        "Reclaimable", realBadge),
+        "Can be freed", realBadge),
       totalEl,
       el("div", { class: "muted tiny" }, "across selected categories")
     ),
     el("div", { class: "row" },
-      el("button", { class: "btn btn-ghost", onclick: () => loadCategories() }, "↻ Rescan"),
+      el("button", { class: "btn btn-ghost", onclick: () => loadCategories() }, "Measure again"),
       el("button", {
         class: "btn btn-primary",
         id: "clean-run",
         onclick: runClean
-      }, "▶ Clean now")
+      }, "Clean now")
     )
   );
 
@@ -34,23 +33,7 @@ SG.router.register("clean", function (view) {
     }, "Scanning…")
   );
 
-  const privacy = el("div", { class: "card", style: "margin-top: 18px;" },
-    el("div", { class: "between" },
-      el("div", {},
-        el("h4", { class: "card-title" }, "Privacy traces"),
-        el("p", { class: "card-sub" },
-          "Beyond cleanup — secure-wipe sensitive locations. Unrecoverable.")
-      ),
-      el("button", { class: "btn btn-ghost btn-sm" }, "Configure")
-    ),
-    el("div", { style: "display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;" },
-      pTrace("Recent file lists"),  pTrace("Search history"),
-      pTrace("Run dialog history"), pTrace("USB connection logs"),
-      pTrace("Clipboard history"),  pTrace("Activity timeline")
-    )
-  );
-
-  view.append(summary, grid, privacy);
+  view.append(summary, grid);
 
   // Categories the user has selected — id → boolean.
   // Persists in store so the user's choice survives reloads.
@@ -68,7 +51,7 @@ SG.router.register("clean", function (view) {
         // Default selection: include any category with available bytes.
         if (!selected) {
           selected = {};
-          categories.forEach(c => { selected[c.id] = !!(c.bytes || c.dynamic); });
+          categories.forEach(c => { selected[c.id] = !!c.bytes; });   // the Recycle Bin is always the user's choice
           SG.store.set("cleanSelected", selected);
         }
         render();
@@ -108,14 +91,13 @@ SG.router.register("clean", function (view) {
         onclick: () => toggle(c, card)
       }, isSelected ? "✓" : ""),
       el("div", { class: "clean-info" },
-        el("b", {}, c.name + (c.mock ? " (mock)" : c.dynamic ? " · runs " + c.dynamic : "")),
-        el("span", {}, c.display || formatBytes(c.bytes || 0))
+        el("b", {}, c.name),
+        el("span", {}, c.dynamic ? "Size not measured" : c.available ? c.display : "Not on this PC")
       )
     );
     return card;
   }
 
-  function pTrace(name) { return el("span", { class: "tag" }, name); }
 
   function toggle(c, card) {
     if (!c.available && !c.dynamic) return;
@@ -137,7 +119,7 @@ SG.router.register("clean", function (view) {
 
   // ── run ──
   async function runClean() {
-    const ids = Object.keys(selected).filter(k => selected[k]);
+    const ids = categories.filter(c => selected[c.id] && (c.available || c.dynamic)).map(c => c.id);
     if (!ids.length) { alert("Select at least one category to clean."); return; }
 
     const btn = document.getElementById("clean-run");
@@ -145,25 +127,25 @@ SG.router.register("clean", function (view) {
     btn.textContent = "Cleaning…";
 
     if (SG.backend.isReal()) {
-      const cats = categories.filter(c => selected[c.id]);
-      const totalBytes = cats.reduce((s, c) => s + (c.bytes || 0), 0);
+      const cats = categories.filter(c => selected[c.id] && (c.available || c.dynamic));
       const ok = confirm(
-        "About to permanently delete from " + cats.length + " categories (≈ " + formatBytes(totalBytes) + ").\n\n" +
-        cats.map(c => "• " + c.name + " · " + (c.display || formatBytes(c.bytes))).join("\n") +
-        "\n\nAffected paths are well-known cache directories only. User documents are never touched. Continue?"
+        "Delete these files? This cannot be undone.\n\n" +
+        cats.map(c => "• " + c.name + (c.dynamic ? "" : " · " + c.display)).join("\n") +
+        "\n\nClose your browsers first. Files in use are skipped."
       );
       if (!ok) {
         btn.disabled = false;
-        btn.textContent = "▶ Clean now";
+        btn.textContent = "Clean now";
         return;
       }
       const r = await SG.backend.cleanRun(ids);
       if (!r.ok) {
-        alert("Backend error: " + (r.error || "unknown"));
+        alert(SG.explain(r));
       } else {
         SG.activity_log.log("ok", "✓",
-          "<b>SentivoClean</b> · REAL · reclaimed <b>" + r.display + "</b> across " +
+          "<b>Clean up</b> · freed <b>" + r.display + "</b> across " +
           r.perCategory.length + " categories");
+        alert("Done. Freed " + r.display + ". Files in use were skipped.");
         // Re-scan to show new (much smaller) sizes.
         await loadCategories();
       }
@@ -172,19 +154,10 @@ SG.router.register("clean", function (view) {
     }
 
     btn.disabled = false;
-    btn.textContent = "▶ Clean now";
+    btn.textContent = "Clean now";
   }
 
   // ── utils ──
-  function parseMB(s) {
-    if (typeof s !== "string") return 0;
-    const m = s.match(/([\d.]+)\s*(MB|GB|KB)/i);
-    if (!m) return 0;
-    const n = parseFloat(m[1]);
-    const u = m[2].toUpperCase();
-    return u === "GB" ? n * 1024 : u === "KB" ? n / 1024 : n;
-  }
-
   function formatBytes(b) {
     if (b == null) return "0 B";
     if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2) + " GB";
@@ -192,4 +165,4 @@ SG.router.register("clean", function (view) {
     if (b >= 1024)      return (b / 1024).toFixed(0) + " KB";
     return b + " B";
   }
-}, { title: "SentivoClean", sub: "Real cache enumeration · safe deletion · cache-dir allowlist only" });
+}, { title: "Clean up", sub: "Temporary files and browser cache only" });

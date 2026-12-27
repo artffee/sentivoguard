@@ -19,7 +19,7 @@
         </div>
         <div class="brand-text">
           <h1>SentivoGuard</h1>
-          <span class="brand-sub">Free · v2.2</span>
+          <span class="brand-sub">Free beta</span>
         </div>
       </div>
 
@@ -32,38 +32,36 @@
 
         <div class="nav-section">Security</div>
         <a class="nav-item" data-route="diskscan">
-          <span class="nav-icon">⌖</span> Disk Scan
-          <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">REAL</span>
+          <span class="nav-icon">⌖</span> Scan my PC
         </a>
         <a class="nav-item" data-route="recovery"><span class="nav-icon">↶</span> File Recovery</a>
         <a class="nav-item" data-route="quarantine">
           <span class="nav-icon">⚓</span> Quarantine
-          <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">FIX</span>
         </a>
         <a class="nav-item" data-route="instinct">
-          <span class="nav-icon">◈</span> Instinct Scanner
+          <span class="nav-icon">◈</span> Package check
 
         </a>
         <a class="nav-item" data-route="watch">
-          <span class="nav-icon">◉</span> SentivoWatch
+          <span class="nav-icon">◉</span> Network connections
         </a>
         <a class="nav-item" data-route="wall">
-          <span class="nav-icon">▤</span> Firewall · read-only
+          <span class="nav-icon">▤</span> Windows Firewall
         </a>
         <a class="nav-item" data-route="defend">
-          <span class="nav-icon">⌬</span> SentivoDefend
+          <span class="nav-icon">⌬</span> Windows Defender
         </a>
 
         <div class="nav-section">Privacy</div>
 
         <a class="nav-item" data-route="vault">
-          <span class="nav-icon">▣</span> SentivoVault
+          <span class="nav-icon">▣</span> Password vault
         </a>
         <a class="nav-item" data-route="block">
-          <span class="nav-icon">⊘</span> Hosts file · read-only
+          <span class="nav-icon">⊘</span> Hosts file
         </a>
         <a class="nav-item" data-route="dns">
-          <span class="nav-icon">⌖</span> SentivoDNS
+          <span class="nav-icon">⌖</span> DNS
         </a>
 
 
@@ -71,15 +69,15 @@
 
         <div class="nav-section">System</div>
         <a class="nav-item" data-route="clean">
-          <span class="nav-icon">◇</span> SentivoClean
+          <span class="nav-icon">◇</span> Clean up
         </a>
         <a class="nav-item" data-route="drivers">
-          <span class="nav-icon">⚙</span> SentivoDrivers
+          <span class="nav-icon">⚙</span> Drivers
         </a>
 
         <div class="nav-section">AI</div>
         <a class="nav-item" data-route="nova">
-          <span class="nav-icon">★</span> Nova AI
+          <span class="nav-icon">★</span> Nova (optional)
 
         </a>
 
@@ -114,9 +112,6 @@
           <button class="btn btn-primary" id="open-nova">
             <span>★</span> Ask Nova
           </button>
-          <div class="status-pill status-ok">
-            <span class="status-dot"></span> Status below
-          </div>
         </div>
       </header>
 
@@ -143,7 +138,7 @@
     <div id="nova-messages" class="nova-messages"></div>
 
     <div id="nova-chips" class="nova-chips">
-      <button class="chip">What does Instinct Scanner check for?</button>
+      <button class="chip">What does a package check look for?</button>
       <button class="chip">Explain CAUTION verdicts</button>
       <button class="chip">How can I review a suspicious file?</button>
       <button class="chip">How do I quarantine an npm package?</button>
@@ -157,7 +152,7 @@
       <button type="submit" class="nova-send" id="nova-send" title="Send">▶</button>
     </form>
     <div class="nova-foot">
-      Tokens this month: <span id="nova-tokens">0</span> · Your API account
+      Tokens used: <span id="nova-tokens">0</span> · Your API account
     </div>
   </div>
 
@@ -165,6 +160,7 @@
   <script src="js/crypto.js"></script>
   <script src="js/api.js"></script>
   <script src="js/backend.js"></script>
+  <script src="js/errors.js"></script>
   <script src="js/data.js"></script>
   <script src="js/license.js"></script>
   <script src="js/activity.js"></script>
@@ -176,6 +172,7 @@
   <script src="js/instinct.js"></script>
   <script src="js/recovery.js"></script>
   <script src="js/vault.js"></script>
+  <script src="js/autolock.js"></script>
   <script src="js/watch.js"></script>
   <script src="js/clean.js"></script>
   <script src="js/settings.js"></script>
