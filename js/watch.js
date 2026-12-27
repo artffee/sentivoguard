@@ -61,7 +61,8 @@ SG.router.register("watch", function (view) {
     if (SG.backend.isReal()) {
       const r = await SG.backend.getConnections();
       if (r.ok && Array.isArray(r.connections)) {
-        conns = r.connections;
+        // Programs talking to themselves on this PC are not network traffic.
+        conns = r.connections.filter(c => !/^(?:127\.|\[?::1\]?$|::ffff:127\.)/.test(c.remoteHost || ""));
         source = "";
       } else {
         conns = [];

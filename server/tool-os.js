@@ -112,8 +112,7 @@ async function dnsStatus() {
   // DoH latency probes — measure from the SERVER, not the user's browser
   const dohEndpoints = [
     { name: "Cloudflare 1.1.1.1", url: "https://cloudflare-dns.com/dns-query?name=example.com&type=A" },
-    { name: "Google 8.8.8.8",     url: "https://dns.google/resolve?name=example.com&type=A" },
-    { name: "Quad9 9.9.9.9",      url: "https://dns.quad9.net:5053/dns-query?name=example.com&type=A" }
+    { name: "Google 8.8.8.8",     url: "https://dns.google/resolve?name=example.com&type=A" }
   ];
   const probes = await Promise.all(dohEndpoints.map(async ep => {
     const t0 = Date.now();

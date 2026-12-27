@@ -20,8 +20,9 @@ async function request(url,options={}) {
   });
 }
 before(async()=>{
+  const home=path.join(root,'home');fs.mkdirSync(path.join(home,'Downloads'),{recursive:true});
   const server=net.createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));port=server.address().port;await new Promise(r=>server.close(r));
-  child=spawn(process.execPath,['.server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,SG_PORT:String(port),SG_DATA_DIR:process.env.SG_DATA_DIR,SG_LICENSE_PRIVATE_KEY:'',SG_LICENSE_PUBLIC_KEY:''},stdio:['ignore','pipe','pipe']});
+  child=spawn(process.execPath,['.server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,SG_PORT:String(port),SG_DATA_DIR:process.env.SG_DATA_DIR,HOME:home,USERPROFILE:home,TMPDIR:home,TEMP:home,TMP:home,LOCALAPPDATA:home,APPDATA:home,SG_LICENSE_PRIVATE_KEY:'',SG_LICENSE_PUBLIC_KEY:''},stdio:['ignore','pipe','pipe']});
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('startup timeout')),5000);child.stdout.on('data',c=>{if(String(c).includes('SentivoGuard backend:')){clearTimeout(timer);resolve();}});child.once('exit',code=>reject(new Error('server exit '+code)));});
   const r=await request('/');assert.equal(r.status,200);cookie=r.headers['set-cookie'][0].split(';')[0];
 });

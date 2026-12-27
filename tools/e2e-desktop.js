@@ -88,7 +88,7 @@ const windows = process.platform === 'win32';
       await page.waitForFunction(() => !/Asking Windows|loading…/.test(document.getElementById('view').innerText), null, { timeout: 60000 });
       await page.waitForTimeout(route === 'watch' ? 6000 : 300);
       const body = (await text()).replace(/\s+/g, ' ');
-      console.log('INFO', route, body.slice(0, 260)); await shot('09-' + route);
+      console.log('INFO', route, body.slice(0, 260)); assert.doesNotMatch(body, /NaN|undefined|\[object/); await shot('09-' + route);
       if (windows && route !== 'defend') { assert.doesNotMatch(body, /went wrong|too long|only available/); ok('Windows screen: ' + route); }
     }
     for (const route of ['recovery', 'nova', 'settings']) { await go(route); assert.ok((await text()).length > 100); await shot('10-' + route); }

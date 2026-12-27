@@ -46,9 +46,9 @@ const placeholders = [
     realFetch: async () => {
       const r = await SG.backend.toolDefend();
       if (!r.ok) throw r;
-      const exclusions = (r.ExclusionPaths || []).length +
-                         (r.ExclusionExtensions || []).length +
-                         (r.ExclusionProcesses || []).length;
+      // PowerShell sends one exclusion as text, several as a list, and none as empty.
+      const all = [r.ExclusionPaths, r.ExclusionExtensions, r.ExclusionProcesses].flat().filter(x => typeof x === "string" && x);
+      const exclusions = all.some(x => /administrator/i.test(x)) ? "Only visible to administrators" : all.length;
       return [
         ["Real-time protection", fmtBool(r.RealTimeProtectionEnabled)],
         ["Antivirus definitions", r.AntivirusSignatureVersion || "—"],
@@ -74,11 +74,10 @@ const placeholders = [
       return [
         ["Active DNS resolvers", resolvers],
         ["Cloudflare DoH",       probe("Cloudflare")],
-        ["Google DoH",           probe("Google")],
-        ["Quad9 DoH",            probe("Quad9")]
+        ["Google DoH",           probe("Google")]
       ];
     },
-    desc: "Shows your DNS servers, and how fast three well-known encrypted services answer from here." },
+    desc: "Shows your DNS servers, and how fast two well-known encrypted services answer from here." },
 
   { id: "drivers",  title: "Drivers",  sub: "Installed drivers and unsigned ones", icon: "⚙",
     realFetch: async () => {

@@ -250,7 +250,9 @@ async function api(req, res, pathname) {
       return json(res, 200, { ok: true, events: W.recent(100) });
     }
     if (pathname === "/api/realtime/start" && req.method === "POST") {
-      W.start(); return json(res, 200, { ok: true });
+      W.start();
+      const on = W.status().running;      // never claim to watch when no folder could be opened
+      return json(res, on ? 200 : 500, on ? { ok: true } : { ok: false, error: "monitoring_unavailable" });
     }
     if (pathname === "/api/realtime/stop" && req.method === "POST") {
       W.stop();  return json(res, 200, { ok: true });
