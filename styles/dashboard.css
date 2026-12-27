@@ -147,6 +147,9 @@
   position: relative;
   transition: border-color 0.15s, transform 0.15s, background 0.15s;
 }
+/* Buttons do not inherit text colour or font on their own. */
+button.tool-card { color: var(--fg-0); font: inherit; }
+button.tool-card p { color: var(--fg-1); }
 .tool-card:hover {
   border-color: rgba(64,145,108,0.5);
   background: var(--bg-3);

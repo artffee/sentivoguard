@@ -17,7 +17,7 @@ function categories() {
     { id: "temp", name: "Windows Temp Files", paths: [
       tmp,
       path.join(local, "Temp")
-    ]},
+    ], filter: olderThanADay },
     { id: "cache", name: "Chrome Cache", paths: [
       path.join(local, "Google", "Chrome", "User Data", "Default", "Cache"),
       path.join(local, "Google", "Chrome", "User Data", "Default", "Code Cache"),
@@ -41,6 +41,12 @@ function categories() {
     { id: "logs", name: "Windows Event Logs", paths: [], dynamic: "logs" },
     { id: "recycle", name: "Recycle Bin", paths: [], dynamic: "recycle" }
   ];
+}
+
+// Fresh temp files may belong to a program that is still open.
+function olderThanADay(file) {
+  try { return Date.now() - fs.statSync(file).mtimeMs > 24 * 60 * 60 * 1000; }
+  catch { return false; }
 }
 
 function fmtBytes(b) {

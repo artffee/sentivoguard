@@ -106,6 +106,7 @@ SG.router.register("vault", function (view) {
           "<b>SentivoVault</b> · encrypted with master password (" + items.length + " entries)");
         // Now unlock with the password we just set.
         M.items = items;
+        M.password = pw;             // needed to re-encrypt later saves
         M.lastUseTs = Date.now();
         SG.router.go("vault");
       } catch (e) {
@@ -189,7 +190,19 @@ SG.router.register("vault", function (view) {
         }
       }
       try {
-        const items = await SG.crypto.decrypt(SG.store.get("vaultEncrypted", {}), pw);
+        const envelope = SG.store.get("vaultEncrypted", {});
+        let items, rescued = false;
+        try { items = await SG.crypto.decrypt(envelope, pw); }
+        catch (error) {
+          // Versions up to 2.2.1 encrypted the first save after setup with an
+          // empty (or "null") password. The master password was verified above,
+          // so recover those entries and re-encrypt them properly.
+          if (!verifier) throw error;
+          try { items = await SG.crypto.decrypt(envelope, ""); }
+          catch { items = await SG.crypto.decrypt(envelope, "null"); }
+          rescued = true;
+        }
+        if (rescued) SG.store.set("vaultEncrypted", await SG.crypto.encrypt(items, pw));
         M.items = Array.isArray(items) ? items : [];
         M.password = pw;             // held only in memory
         M.lastUseTs = Date.now();
@@ -469,6 +482,7 @@ SG.router.register("vault", function (view) {
     async function persistEncrypted() {
       // Re-encrypt the whole list with the held master password.
       // (We DON'T store the password to localStorage — it lives only in M.password.)
+      if (!M.password) throw new Error("Vault is locked. Unlock it before saving.");
       const payload = await SG.crypto.encrypt(M.items, M.password);
       SG.store.set("vaultEncrypted", payload);
       M.lastUseTs = Date.now();
