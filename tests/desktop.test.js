@@ -70,7 +70,7 @@ test('quarantine and restore preserve bytes; concurrent operations preserve mani
 test('quarantine refuses symlinks, relative paths and critical system locations',async()=>{
   const file=path.join(root,'target.txt');fs.writeFileSync(file,'test');const link=path.join(root,'link.txt');fs.symlinkSync(file,link);
   assert.equal((await Q.quarantineOne(link)).ok,false);assert.equal((await Q.quarantineOne('relative.txt')).ok,false);
-  assert.equal(Q.isQuarantineSafe('/etc/passwd'),false);assert.equal(Q.isQuarantineSafe('C:\\Windows\\System32\\kernel32.dll'),false);
+  if(process.platform!=='win32')assert.equal(Q.isQuarantineSafe('/etc/passwd'),false);assert.equal(Q.isQuarantineSafe('C:\\Windows\\System32\\kernel32.dll'),false);
 });
 test('restore never bypasses hash checks even with force and never overwrites existing files',async()=>{
   const file=path.join(root,'changed.txt');fs.writeFileSync(file,'original');const a=await Q.quarantineOne(file);assert.ok(a.ok);

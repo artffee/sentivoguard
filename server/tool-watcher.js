@@ -33,6 +33,7 @@ const MAX_RECENT = 200;
 const SETTLE_MS = 1200;
 const MAX_PENDING = 2000;
 const pending = new Map();      // path → timer
+const retries = new Set();      // folders waiting to be watched again
 const inspected = new Map();    // path → "size:mtime" already checked
 
 function defaultPaths() {
@@ -84,32 +85,40 @@ function record(ev) {
   publish(ev);
 }
 
+function watch(root) {
+  let w;
+  try {
+    w = fs.watch(root, { recursive: true }, (eventType, filename) => {
+      if (filename) schedule(path.join(root, filename), root, eventType);
+    });
+  } catch (e) {
+    publish({ type: "error", message: "Could not watch " + root + ": " + e.message, ts: Date.now() });
+    return;
+  }
+  // Without a listener, one bad folder would stop the whole service.
+  w.on("error", () => {
+    // Elsewhere, an unreadable subfolder raises an error but the rest is still watched.
+    if (process.platform !== "win32" && safeExists(root)) return;
+    try { w.close(); } catch {}
+    state.watchers = state.watchers.filter(x => x !== w);
+    // Windows ends the watch after an error, so open it again if the folder is still there.
+    const retry = setTimeout(() => {
+      retries.delete(retry);
+      if (safeExists(root)) watch(root);
+      state.running = state.watchers.length > 0 || retries.size > 0;
+    }, 5000);
+    retry.unref();
+    retries.add(retry);
+  });
+  state.watchers.push(w);
+}
+
 function start(paths) {
   if (state.running) return state;
   state.paths = (paths && paths.length ? paths : defaultPaths()).slice(0, 8);
   state.startedAt = Date.now();
 
-  for (const p of state.paths) {
-    let w;
-    try {
-      w = fs.watch(p, { recursive: true }, (eventType, filename) => {
-        if (!filename) return;
-
-        schedule(path.join(p, filename), p, eventType);
-      });
-    } catch (e) {
-      publish({ type: "error", message: "Could not watch " + p + ": " + e.message, ts: Date.now() });
-      continue;
-    }
-    if (!w) continue;
-    // Without a listener, one folder disappearing would stop the whole service.
-    w.on("error", () => {
-      try { w.close(); } catch {}
-      state.watchers = state.watchers.filter(x => x !== w);
-      state.running = state.watchers.length > 0;
-    });
-    state.watchers.push(w);
-  }
+  for (const p of state.paths) watch(p);
 
   state.running = state.watchers.length > 0;
   publish({ type: "started", paths: state.paths, ts: Date.now() });
@@ -123,6 +132,8 @@ function stop() {
   state.watchers = [];
   for (const timer of pending.values()) clearTimeout(timer);
   pending.clear();
+  for (const timer of retries) clearTimeout(timer);
+  retries.clear();
   state.running = false;
   publish({ type: "stopped", ts: Date.now() });
 }
