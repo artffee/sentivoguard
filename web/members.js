@@ -22,35 +22,12 @@ async function refresh() {
   $('member').hidden = !me.authenticated;
   if (!me.authenticated) return me;
   $('identity').textContent = me.user.email;
-  $('plan').textContent = me.license.tier.name;
-  $('verification').textContent = me.user.emailVerified ? 'Email verified.' : me.emailAvailable ? 'Verify your email before starting a subscription.' : 'Email verification and password-reset delivery are not available yet. Paid checkout remains closed.';
-  $('verify').hidden = me.user.emailVerified;
-  $('verify').disabled = !me.emailAvailable;
-  $('download').hidden = !me.downloadAvailable;
-  $('download-status').textContent = me.downloadAvailable ? 'Windows beta download available.' : 'The updated Windows installer is being tested. Downloads are temporarily unavailable.';
-  $('license').disabled = !me.licenseAvailable;
+  $('verification').textContent = me.user.emailVerified ? 'Email verified.' : me.emailAvailable ? 'Verify your email.' : 'Email verification and password resets are currently unavailable.';
+  $('verify').hidden = !me.emailAvailable || me.user.emailVerified;
   $('portal').hidden = !me.billing.customer || !me.billing.portalAvailable;
-  $('buy').disabled = !me.billing.available || !me.user.emailVerified || me.license.plan !== 'free';
-  $('buy').textContent = me.billing.available ? 'Subscribe with Stripe · $49/year' : 'Checkout unavailable';
-  $('checkout-status').textContent = me.billing.available ? 'Secure Stripe checkout. Manage renewal and cancellation from your account.' : 'Subscriptions open after payment and license setup is complete.';
-  $('billing-state').textContent = me.billing.suspended ? 'Paid access requires a billing review. Contact support.' : me.license.expires ? 'Paid through ' + new Date(me.license.expires * 1000).toLocaleDateString() : 'Free beta access.';
   return me;
 }
 action('verify', async () => { await request('/api/auth/action', { purpose:'verify' }); $('notice').textContent = 'Verification email sent. Open the link, then refresh this page.'; });
-action('license', async () => { const r = await request('/api/license/key'); $('license-key').hidden = false; $('license-key').value = r.token; });
-action('buy', async () => { const r = await request('/api/checkout', {plan:'plus'}); location.assign(r.url); });
 action('portal', async () => { const r = await request('/api/billing/portal'); location.assign(r.url); });
 action('logout', async () => { await request('/api/auth/logout'); location.assign('/login'); });
-(async () => {
-  try {
-    await refresh();
-    if (new URLSearchParams(location.search).get('checkout') === 'processing') {
-      for (let i=0; i<12; i++) {
-        const me = await refresh();
-        if (me.license?.plan !== 'free' && me.license) { $('notice').textContent = 'Payment confirmed. Your plan is active.'; return; }
-        $('notice').textContent = 'Waiting for payment confirmation. You can safely return to this page later.';
-        await new Promise(r => setTimeout(r, 2500));
-      }
-    }
-  } catch(e) { $('notice').textContent = e.message; }
-})();
+refresh().catch(e => { $('notice').textContent = e.message; });

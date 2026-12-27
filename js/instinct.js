@@ -1,4 +1,4 @@
-// Instinct Scanner view — 7 scanners, real backend for npm + folder, mock for the rest.
+// Instinct Scanner view — 7 scanners, no simulated findings.
 
 SG.router.register("instinct", function (view) {
   const el = SG.el;
@@ -46,7 +46,7 @@ SG.router.register("instinct", function (view) {
     el("div", { class: "terminal", id: "terminal" },
       el("div", { class: "terminal-line t-dim" },
         "[•] Instinct v2 · Ready · Pick a scanner. " +
-        (SG.backend.isReal() ? "Real backend online." : "Mock mode (no backend)."))
+        (SG.backend.isReal() ? "Real backend online." : "Local service unavailable."))
     )
   );
 
@@ -236,41 +236,10 @@ SG.router.register("instinct", function (view) {
     });
   }
 
-  // ── MOCK streamed run ─────────────────────────────────────────────
-  function streamScript(id, done, target) {
-    const term = document.getElementById("terminal");
-    term.innerHTML = "";
-    addLine(term, "info",  "$ instinct " + id + " " + (target || SG.scanDefaults[id] || ""));
-    addLine(term, "dim",   "─".repeat(54));
-    addLine(term, "warn",  "[!] mock mode — backend offline; replaying canned output");
-
-    const slot = document.getElementById("scan-verdict-slot");
-    slot.innerHTML = "";
-
-    const lines = SG.scanScripts[id] || [];
-    let t = 0;
-    lines.forEach((line, idx) => {
-      t += line.d;
-      setTimeout(() => {
-        if (line.l) addLine(term, line.t, line.l);
-        if (idx === lines.length - 1) {
-          const v = lines[lines.length - 1].t;
-          const cls = v === "ok" ? "v-clean" : v === "warn" ? "v-caution" : "v-suspicious";
-          const text = v === "ok" ? "CLEAN" : v === "warn" ? "CAUTION" : "SUSPICIOUS";
-          slot.innerHTML = "";
-          slot.appendChild(el("span", { class: "verdict " + cls }, "● " + text));
-
-          const scanner = SG.scanners.find(s => s.id === id);
-          const scannerName = scanner ? scanner.name : id;
-          const aType = v === "ok" ? "ok" : v === "warn" ? "warn" : "danger";
-          const aIcon = v === "ok" ? "✓" : v === "warn" ? "!" : "X";
-          SG.activity_log.log(aType, aIcon,
-            "<b>Instinct · " + scannerName + "</b> · MOCK · " + text);
-
-          if (done) done();
-        }
-      }, t);
-    });
+  function streamScript(id, done) {
+    document.getElementById('terminal').textContent = 'Scan unavailable. No checks were performed.';
+    document.getElementById('scan-verdict-slot').textContent = 'Not scanned';
+    if (done) done();
   }
 
   function escapeHtml(s) {

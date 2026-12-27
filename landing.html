@@ -1,1 +1,138 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SentivoGuard — Understand your PC's security</title><meta name="description" content="A Windows security companion for suspicious-file review, reversible quarantine, local monitoring and an encrypted vault."><link rel="canonical" href="https://sentivoguard.com/"><meta property="og:title" content="SentivoGuard — Windows security companion"><meta property="og:description" content="Understand what's happening on your PC and review suspicious files with confidence."><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="web.css"></head><body><div class="bg"></div><nav class="nav"><a class="brand" href="/">SentivoGuard</a><div class="nav-links"><a href="#tools">Tools</a><a href="#pricing">Pricing</a><a href="/login">Sign in</a></div><a class="btn btn-primary" href="/signup">Create account</a></nav><header class="hero"><div class="hero-inner"><span class="eyebrow">Windows beta · Security companion</span><h1>Understand your PC.<br><span class="grad">Review with confidence.</span></h1><p class="lede">Inspect suspicious files, review Windows security settings, and choose what happens next. Clear findings, reversible quarantine, and no invented protection scores.</p><div class="cta-row"><a class="btn btn-primary btn-lg" href="/members">View beta availability</a><a class="btn btn-ghost btn-lg" href="#tools">Explore the tools</a></div></div></header><section class="tools" id="tools"><div class="section-head"><h2>Tools with a clear purpose</h2><p>Each tool shows its available capabilities and reports errors when measurements cannot be obtained.</p></div><div class="tools-grid"><article class="tool-card"><h3>Disk & package inspection</h3><p>Look for suspicious script patterns, filenames, package settings, and extension permissions. Review the evidence behind each finding.</p><span class="badge">HEURISTIC CHECKS</span></article><article class="tool-card"><h3>Reversible quarantine</h3><p>Move a selected file into local quarantine. Restore it after review with an integrity check, or explicitly delete it.</p></article><article class="tool-card"><h3>Windows status</h3><p>Read Defender, firewall, DNS, driver and network-connection information. These views inspect settings; they do not change system rules.</p><span class="badge">READ-ONLY</span></article><article class="tool-card"><h3>Cache cleanup</h3><p>Measure supported cache directories and confirm selected cleanup actions before files are deleted.</p></article><article class="tool-card"><h3>Local encrypted vault</h3><p>Store entries under a master password with AES-256-GCM encryption. Keep your own backup; cloud sync and browser autofill are not included.</p><span class="badge plus">PLUS</span></article><article class="tool-card"><h3>Nova explanations</h3><p>Discuss findings you provide using your own Anthropic API key. Conversations go to Anthropic; usage is billed separately by your provider.</p></article></div></section><section class="scanner"><div class="section-head"><h2>Know what a result means</h2><p>These are heuristic checks, not a replacement for Windows Defender or a comprehensive antivirus engine. Binary checks use metadata; some folders and file content are skipped. A result with no findings does not guarantee safety.</p><p>VPN, encrypted messaging, P2P transfer and hotspot sharing are in development and provide no protection in this release.</p></div></section><section class="pricing" id="pricing"><div class="section-head"><h2>Start with the free beta</h2><p>Paid checkout becomes available only after billing and license delivery are configured.</p></div><div class="pricing-grid"><article class="tier"><h3>Free</h3><div class="price"><b>$0</b></div><ul><li>Disk and package inspection</li><li>Quarantine and restore</li><li>Windows status and cache review</li></ul><a class="btn btn-ghost" href="/signup">Create free account</a></article><article class="tier featured"><h3>Plus</h3><div class="price"><b>$49</b><span>/year</span></div><ul><li>Free tools included</li><li>Selected-folder monitoring</li><li>Encrypted local vault</li><li>Own API key for Nova; provider usage extra</li></ul><a class="btn btn-primary" href="/members">Check availability</a></article></div></section><footer class="foot"><div class="foot-row"><a href="/">SentivoGuard</a><a href="/members">Your account</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div><div class="foot-bottom">© 2026 SentivoGuard · Windows beta</div></footer></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentivoGuard — Free Windows security companion</title>
+  <meta name="description" content="Review suspicious files and Windows settings. Free beta. No VPN or traffic encryption. Windows downloads are paused." />
+  <meta property="og:title" content="SentivoGuard — Free Windows security companion" />
+  <meta property="og:description" content="Review suspicious files and Windows settings. Free beta. No VPN or traffic encryption. Windows downloads are paused." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="landing.css" />
+<meta name="googlebot" content="index, follow, max-image-preview:large">
+<meta name="robots" content="index, follow">
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body class="product">
+  <div class="bg"></div>
+  <!-- ── Nav ─────────────────────────────────────────── -->
+  <nav class="nav">
+    <a class="brand" href="#top">
+      <span class="logo">
+        <span class="logo-block"></span><span class="logo-block"></span>
+      </span>
+      <span class="brand-name">SentivoGuard</span>
+    </a>
+    <button class="menu" aria-expanded="false" aria-controls="links">Menu</button><div id="links" class="nav-links">
+      <a href="#tools">Tools</a>
+      <a href="#scanner">Scanner</a>
+      <a href="#download">Release status</a>
+      <a href="/blog">Blog</a>
+      <a href="/login">Sign in</a>
+    </div>
+    <a class="btn btn-primary" href="/signup">Sign up</a><!-- nav -->
+  </nav>
+  <!-- ── Hero ────────────────────────────────────────── -->
+  <header class="intro" id="top"><div class="pitch">
+<span class="kicker">Free Windows beta</span>
+<h1>Review files.<br><em>Understand risks.</em></h1>
+<p>Inspect suspicious files and check Windows settings. Keep your antivirus enabled. SentivoGuard does not encrypt your traffic.</p>
+<div class="actions"><a class="btn btn-primary" href="#account-check">Free breach check ↓</a><a href="#tools">Explore tools ↓</a></div>
+<small>Paid plans and Windows downloads are paused.</small>
+</div><svg viewBox="0 0 600 580" fill="none" aria-hidden="true" class="shield"><defs>
+<linearGradient id="wire" x2=".87" y2="1"><stop stop-color="#ecfff7"/><stop offset=".35" stop-color="#6bfbd2"/><stop offset=".55" stop-color="#0f7566"/><stop offset=".8" stop-color="#3fd6bc"/><stop offset="1" stop-color="#efffff"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#126557"/><stop offset="1" stop-color="#061917" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#709e95" opacity=".34"/></pattern>
+<path id="shell" d="M300 55 Q396 108 497 122 L497 260 C497 379 417 468 300 528 C183 468 103 379 103 260 L103 122 Q204 108 300 55Z"/></defs>
+<circle cx="300" cy="290" r="288" fill="url(#dots)"/><circle cx="300" cy="290" r="288" fill="url(#light)"/>
+<g stroke="#78b8ac" stroke-width=".7" opacity=".55"><circle cx="300" cy="290" r="261" stroke-dasharray="2 7"/><path d="M25 290H575M300 20V560" stroke-dasharray="3 9"/></g><use href="#shell" transform="translate(300 278) rotate(-14.00) scale(1.0000) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.45"/><use href="#shell" transform="translate(300 278) rotate(-13.41) scale(0.9859) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.51"/><use href="#shell" transform="translate(300 278) rotate(-12.82) scale(0.9718) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.57"/><use href="#shell" transform="translate(300 278) rotate(-12.24) scale(0.9576) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.63"/><use href="#shell" transform="translate(300 278) rotate(-11.65) scale(0.9435) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.69"/><use href="#shell" transform="translate(300 278) rotate(-11.06) scale(0.9294) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.74"/><use href="#shell" transform="translate(300 278) rotate(-10.47) scale(0.9153) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.80"/><use href="#shell" transform="translate(300 278) rotate(-9.88) scale(0.9012) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.86"/><use href="#shell" transform="translate(300 278) rotate(-9.29) scale(0.8871) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.92"/><use href="#shell" transform="translate(300 278) rotate(-8.71) scale(0.8729) translate(-300 -278)" stroke="url(#wire)" stroke-width="1.98"/><use href="#shell" transform="translate(300 278) rotate(-8.12) scale(0.8588) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.04"/><use href="#shell" transform="translate(300 278) rotate(-7.53) scale(0.8447) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.10"/><use href="#shell" transform="translate(300 278) rotate(-6.94) scale(0.8306) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.16"/><use href="#shell" transform="translate(300 278) rotate(-6.35) scale(0.8165) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.21"/><use href="#shell" transform="translate(300 278) rotate(-5.76) scale(0.8024) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.27"/><use href="#shell" transform="translate(300 278) rotate(-5.18) scale(0.7882) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.33"/><use href="#shell" transform="translate(300 278) rotate(-4.59) scale(0.7741) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.39"/><use href="#shell" transform="translate(300 278) rotate(-4.00) scale(0.7600) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.45"/><use href="#shell" transform="translate(300 278) rotate(-3.41) scale(0.7459) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.51"/><use href="#shell" transform="translate(300 278) rotate(-2.82) scale(0.7318) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.57"/><use href="#shell" transform="translate(300 278) rotate(-2.24) scale(0.7176) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.63"/><use href="#shell" transform="translate(300 278) rotate(-1.65) scale(0.7035) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.69"/><use href="#shell" transform="translate(300 278) rotate(-1.06) scale(0.6894) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.74"/><use href="#shell" transform="translate(300 278) rotate(-0.47) scale(0.6753) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.80"/><use href="#shell" transform="translate(300 278) rotate(0.12) scale(0.6612) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.86"/><use href="#shell" transform="translate(300 278) rotate(0.71) scale(0.6471) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.92"/><use href="#shell" transform="translate(300 278) rotate(1.29) scale(0.6329) translate(-300 -278)" stroke="url(#wire)" stroke-width="2.98"/><use href="#shell" transform="translate(300 278) rotate(1.88) scale(0.6188) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.04"/><use href="#shell" transform="translate(300 278) rotate(2.47) scale(0.6047) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.10"/><use href="#shell" transform="translate(300 278) rotate(3.06) scale(0.5906) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.16"/><use href="#shell" transform="translate(300 278) rotate(3.65) scale(0.5765) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.21"/><use href="#shell" transform="translate(300 278) rotate(4.24) scale(0.5624) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.27"/><use href="#shell" transform="translate(300 278) rotate(4.82) scale(0.5482) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.33"/><use href="#shell" transform="translate(300 278) rotate(5.41) scale(0.5341) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.39"/><use href="#shell" transform="translate(300 278) rotate(6.00) scale(0.5200) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.45"/><use href="#shell" transform="translate(300 278) rotate(6.59) scale(0.5059) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.51"/><use href="#shell" transform="translate(300 278) rotate(7.18) scale(0.4918) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.57"/><use href="#shell" transform="translate(300 278) rotate(7.76) scale(0.4776) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.63"/><use href="#shell" transform="translate(300 278) rotate(8.35) scale(0.4635) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.69"/><use href="#shell" transform="translate(300 278) rotate(8.94) scale(0.4494) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.74"/><use href="#shell" transform="translate(300 278) rotate(9.53) scale(0.4353) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.80"/><use href="#shell" transform="translate(300 278) rotate(10.12) scale(0.4212) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.86"/><use href="#shell" transform="translate(300 278) rotate(10.71) scale(0.4071) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.92"/><use href="#shell" transform="translate(300 278) rotate(11.29) scale(0.3929) translate(-300 -278)" stroke="url(#wire)" stroke-width="3.98"/><use href="#shell" transform="translate(300 278) rotate(11.88) scale(0.3788) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.04"/><use href="#shell" transform="translate(300 278) rotate(12.47) scale(0.3647) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.10"/><use href="#shell" transform="translate(300 278) rotate(13.06) scale(0.3506) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.16"/><use href="#shell" transform="translate(300 278) rotate(13.65) scale(0.3365) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.21"/><use href="#shell" transform="translate(300 278) rotate(14.24) scale(0.3224) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.27"/><use href="#shell" transform="translate(300 278) rotate(14.82) scale(0.3082) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.33"/><use href="#shell" transform="translate(300 278) rotate(15.41) scale(0.2941) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.39"/><use href="#shell" transform="translate(300 278) rotate(16.00) scale(0.2800) translate(-300 -278)" stroke="url(#wire)" stroke-width="4.45"/><path d="M274 273l18 18 36-39" stroke="#dcfff3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></header>
+<section id="account-check" aria-labelledby="check-title" style="max-width:1120px;margin:2rem auto;padding:clamp(22px,5vw,54px);background:#102a31;color:white;border-radius:20px;scroll-margin-top:90px">
+<span style="color:#91e2c6;font:600 13px monospace;letter-spacing:2px">FREE ACCOUNT CHECK</span>
+<h2 id="check-title" style="color:white;margin:16px 0;font-size:clamp(26px,4vw,42px)">Has your email appeared in a breach?</h2>
+<p style="color:#daebed;max-width:65ch;line-height:1.55">Check your email or a password directly on Have I Been Pwned. SentivoGuard never receives what you enter there. A clean result only covers known breaches.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px;margin:24px 0">
+<a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer" style="background:#91e2c6;color:#102a31;border:1px solid #91e2c6;padding:12px 17px;border-radius:9px;font-weight:600">Check my email ↗</a>
+<a href="https://haveibeenpwned.com/NotifyMe" target="_blank" rel="noopener noreferrer" style="background:transparent;color:white;border:1px solid #91e2c6;padding:12px 17px;border-radius:9px;font-weight:600">Enable email alerts ↗</a>
+<a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener noreferrer" style="background:transparent;color:white;border:1px solid #91e2c6;padding:12px 17px;border-radius:9px;font-weight:600">Check a password ↗</a>
+</div>
+<p style="color:#daebed">To activate alerts, confirm the link in your inbox. If you see an unfamiliar sign-in, review recent activity directly with your account provider.</p>
+</section>
+<section class="tools" id="tools">
+    <div class="section-head">
+      <span class="section-eyebrow">01 / The toolkit</span><h2>Explore the tools</h2>
+<div class="filters" aria-label="Filter tools"><button aria-pressed="true" data-group="0">All tools</button><button aria-pressed="false" data-group="1">Scanning</button><button aria-pressed="false" data-group="2">Privacy</button><button aria-pressed="false" data-group="3">Utilities</button></div></div><div class="tools-grid">
+<article class="tool-card"><div class="t-icon">⌖</div><h3>Disk Scan</h3><p>Check file names and scripts for suspicious patterns. Some files and folders are skipped.</p><span class="badge">Manual</span></article>
+<article class="tool-card"><div class="t-icon">⚓</div><h3>Quarantine</h3><p>Move selected files into local storage and review them before restoring.</p><span class="badge">Local</span></article>
+<article class="tool-card"><div class="t-icon">◈</div><h3>Package inspection</h3><p>Review packages and extensions for potentially risky settings and scripts.</p><span class="badge">Manual</span></article>
+<article class="tool-card"><div class="t-icon">★</div><h3>Nova</h3><p>Explanations require your own Anthropic API key. Anthropic bills usage separately. No credits are included.</p><span class="badge">Optional</span></article>
+<article class="tool-card"><div class="t-icon">▣</div><h3>Local vault</h3><p>Store encrypted entries on this computer. Keep a backup. No cloud sync or browser autofill.</p><span class="badge">Local</span></article>
+<article class="tool-card"><div class="t-icon">◇</div><h3>Cache review</h3><p>Inspect supported caches before choosing what to remove.</p><span class="badge">Manual</span></article>
+<article class="tool-card"><div class="t-icon">◉</div><h3>Network connections</h3><p>View Windows connections by process. This does not block traffic.</p><span class="badge">Read-only</span></article>
+<article class="tool-card"><div class="t-icon">⊘</div><h3>SentivoBlock</h3><p>Inspect existing hosts-file entries. This tool does not block ads or trackers.</p><span class="badge">Read-only</span></article>
+<article class="tool-card"><div class="t-icon">▤</div><h3>SentivoWall</h3><p>Review Windows Firewall profiles and rules. This tool does not change them or block traffic.</p><span class="badge">Read-only</span></article>
+    </div>
+  </section>
+  <!-- ── Scanner deep dive ─────────────────────────── -->
+  <section class="scanner" id="scanner">
+    <div class="scanner-grid">
+      <div>
+<span class="section-eyebrow">02 / Manual scans</span>
+<h2>Review a finding before acting</h2>
+<p>A warning is a reason to investigate. A scan can miss threats. This beta does not promise continuous protection.</p>
+        <ul class="check-list">
+<li>Look for unusual script patterns and suspicious file names.</li>
+          <li>Filename heuristics: typo-squatted system processes, double extensions (<span class="mono">invoice.pdf.exe</span>), phishing-themed names</li>
+          <li>Location heuristics: executables in Temp, AppData/Roaming outside known-vendor folders, rare extensions in Downloads</li>
+<li>Optional VirusTotal checks send a file hash to VirusTotal.</li>
+<li>Keep a backup before moving or deleting files.</li>
+        </ul>
+      </div>
+      <div class="terminal sm"><div class="sample">Example scan output</div>
+<div class="t-line">Manual scan · illustration only</div>
+        <div class="t-line"></div>
+        <div class="t-line warn">[!] new file flagged</div>
+        <div class="t-line">    example-script.ps1</div>
+        <div class="t-line dim">    ~/Downloads/sg-realtime-test-...</div>
+        <div class="t-line">    LOW · Executable in Downloads</div>
+<div class="t-line">Review the file and its source</div>
+      </div>
+    </div>
+  </section>
+<section class="download" id="download"><div class="download-card" id="pricing"><div>
+<span class="section-eyebrow">03 / Release notice</span><h2>Windows downloads are paused</h2>
+<p>Earlier versions displayed a simulated VPN connection. Even if the screen said “Protected,” it did not create a VPN tunnel or encrypt network traffic. Do not rely on it on public Wi-Fi.</p>
+<p>Chat, Transfer and Hotspot are unavailable. We have stopped selling all plans. If you paid for SentivoGuard, contact us with your receipt reference for a refund. Never send passwords or card details.</p></div>
+<div class="download-actions"><a class="btn btn-ghost" href="mailto:hello@sentivoguard.com">Contact support</a></div></div></section>
+  <!-- ── Footer ────────────────────────────────────── -->
+  <footer class="foot">
+    <div class="foot-row">
+      <div>
+        <div class="brand">
+          <span class="logo"><span class="logo-block"></span><span class="logo-block"></span></span>
+          <span class="brand-name">SentivoGuard</span>
+        </div>
+        <p class="muted">Free security companion · Windows.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="#tools">Tools</a>
+        <a href="#download">Release status</a>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <a href="/blog">Blog</a>
+        <a href="/members">Members</a>
+        <a href="/login">Sign in</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      © 2026 SentivoGuard · All rights reserved
+    </div>
+  </footer>
+<script src="/web/home.js"></script></body>
+</html>

@@ -43,10 +43,8 @@ Thumbs.db
 *.dmg
 *.blockmap
 
-# Whitelist the gated download path — the .exe inside _dl/<random>/ ships
-# but only at an unguessable URL. Only /api/download knows the URL.
-!_dl/
-!_dl/**
+_dl/
+test-recovery.cjs
 
 # Never publish local tests or signing utilities
 tests/

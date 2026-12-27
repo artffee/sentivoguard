@@ -27,7 +27,7 @@
         <div class="nav-section">Overview</div>
         <a class="nav-item active" data-route="dashboard">
           <span class="nav-icon">▦</span> Dashboard
-          <span class="nav-badge">14</span>
+
         </a>
 
         <div class="nav-section">Security</div>
@@ -35,6 +35,7 @@
           <span class="nav-icon">⌖</span> Disk Scan
           <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">REAL</span>
         </a>
+        <a class="nav-item" data-route="recovery"><span class="nav-icon">↶</span> File Recovery</a>
         <a class="nav-item" data-route="quarantine">
           <span class="nav-icon">⚓</span> Quarantine
           <span class="nav-badge plus" style="background: rgba(116,198,157,0.15); color: var(--accent-3);">FIX</span>
@@ -47,35 +48,26 @@
           <span class="nav-icon">◉</span> SentivoWatch
         </a>
         <a class="nav-item" data-route="wall">
-          <span class="nav-icon">▤</span> SentivoWall
+          <span class="nav-icon">▤</span> Firewall · read-only
         </a>
         <a class="nav-item" data-route="defend">
           <span class="nav-icon">⌬</span> SentivoDefend
         </a>
 
         <div class="nav-section">Privacy</div>
-        <a class="nav-item" data-route="vpn">
-          <span class="nav-icon">◐</span> Shield VPN
 
-        </a>
         <a class="nav-item" data-route="vault">
           <span class="nav-icon">▣</span> SentivoVault
         </a>
         <a class="nav-item" data-route="block">
-          <span class="nav-icon">⊘</span> SentivoBlock
+          <span class="nav-icon">⊘</span> Hosts file · read-only
         </a>
         <a class="nav-item" data-route="dns">
           <span class="nav-icon">⌖</span> SentivoDNS
         </a>
-        <a class="nav-item" data-route="chat">
-          <span class="nav-icon">▭</span> SentivoChat
-        </a>
-        <a class="nav-item" data-route="transfer">
-          <span class="nav-icon">⇌</span> SentivoTransfer
-        </a>
-        <a class="nav-item" data-route="hotspot">
-          <span class="nav-icon">⌒</span> SentivoHotspot
-        </a>
+
+
+
 
         <div class="nav-section">System</div>
         <a class="nav-item" data-route="clean">
@@ -88,7 +80,7 @@
         <div class="nav-section">AI</div>
         <a class="nav-item" data-route="nova">
           <span class="nav-icon">★</span> Nova AI
-          <span class="nav-badge plus">PLUS</span>
+
         </a>
 
         <div class="nav-section">App</div>
@@ -153,14 +145,14 @@
     <div id="nova-chips" class="nova-chips">
       <button class="chip">What does Instinct Scanner check for?</button>
       <button class="chip">Explain CAUTION verdicts</button>
-      <button class="chip">Is my VPN actually working?</button>
+      <button class="chip">How can I review a suspicious file?</button>
       <button class="chip">How do I quarantine an npm package?</button>
       <button class="chip">Recommend a strong password setup</button>
       <button class="chip">What ports should I block on my firewall?</button>
     </div>
 
     <form id="nova-form" class="nova-input">
-      <textarea id="nova-text" placeholder="Ask Nova about security, scans, or any of the 14 tools..."
+      <textarea id="nova-text" placeholder="Ask Nova about security, scans, or Windows settings..."
                 rows="1"></textarea>
       <button type="submit" class="nova-send" id="nova-send" title="Send">▶</button>
     </form>
@@ -182,7 +174,7 @@
   <script src="js/diskscan.js"></script>
   <script src="js/quarantine.js"></script>
   <script src="js/instinct.js"></script>
-  <script src="js/vpn.js"></script>
+  <script src="js/recovery.js"></script>
   <script src="js/vault.js"></script>
   <script src="js/watch.js"></script>
   <script src="js/clean.js"></script>

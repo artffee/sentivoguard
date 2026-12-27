@@ -4,14 +4,20 @@
   "git": {
     "deploymentEnabled": {
       "fix/security-and-stripe": false,
-      "improve/release-readiness": false
+      "improve/release-readiness": false,
+      "review/free-only": false
     }
   },
-  "public": true,
+  "public": false,
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.sentivoguard.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.sentivoguard.com"
+        }
+      ],
       "destination": "https://sentivoguard.com/:path*",
       "permanent": true
     }
@@ -99,27 +105,6 @@
         {
           "key": "Cache-Control",
           "value": "no-store, no-cache, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/_dl/(.*)\\.exe",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/octet-stream"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"SentivoGuard-Setup-2.1.0.exe\""
-        },
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
         }
       ]
     }

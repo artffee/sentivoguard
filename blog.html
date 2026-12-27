@@ -115,7 +115,7 @@
     <div class="nav-links">
       <a href="/#tools">Tools</a>
       <a href="/#scanner">Scanner</a>
-      <a href="/#pricing">Pricing</a>
+      <a href="/#download">Release status</a>
       <a href="/blog" style="color: var(--accent-3);">Blog</a>
       <a href="/login">Sign in</a>
     </div>
@@ -130,42 +130,8 @@
 
   <section class="post-list">
 
-    <a class="post-card" href="/blog/real-time-disk-scanner">
-      <div class="post-meta">
-        <span class="tag-cat">Engineering</span>
-        <span>2026-05-08</span>
-        <span>·</span>
-        <span>14 min read</span>
-      </div>
-      <h2>How we built a real-time disk scanner in Node.js with zero external dependencies</h2>
-      <p>
-        SentivoGuard scans 16,000 files in 7.6 seconds, streams findings live to the
-        UI, and runs on Windows / macOS / Linux without a single npm install.
-        Here's the architecture: async generators, NDJSON over chunked HTTP,
-        debounced fs.watch, and pattern-based threat detection — all in plain
-        Node 22 standard library.
-      </p>
-      <span class="read-more">Read the writeup →</span>
-    </a>
-
-    <a class="post-card" href="/blog/launching-sentivoguard-21">
-      <div class="post-meta">
-        <span class="tag-cat">Release</span>
-        <span>2026-05-08</span>
-        <span>·</span>
-        <span>3 min read</span>
-      </div>
-      <h2>Launching SentivoGuard 2.1 — real-time protection, encrypted vault, AV-grade detection</h2>
-      <p>
-        v2.1 is the first public release. Real disk scanning, reversible
-        quarantine with SHA-256 verification, AES-256-GCM password vault,
-        VirusTotal integration, and a real-time file watcher daemon. Free tier
-        included, Plus from $49/year.
-      </p>
-      <span class="read-more">Read the announcement →</span>
-    </a>
-
-  </section>
+    <a class="post-card" href="/blog/launching-sentivoguard-21"><h2>Correction to the Windows 2.1 announcement</h2><p>Why the previous VPN indicator was misleading and which tools are unavailable.</p></a>
+<a class="post-card" href="/blog/real-time-disk-scanner"><h2>How to interpret a manual scan</h2><p>What a warning means and what a scan can miss.</p></a></section>
 
   <footer class="foot">
     <div class="foot-row">
@@ -179,8 +145,8 @@
       <div>
         <h4>Product</h4>
         <a href="/#tools">Tools</a>
-        <a href="/#pricing">Pricing</a>
-        <a href="/#download">Download</a>
+        <a href="/#download">Release status</a>
+        <a href="/#download">Windows beta</a>
       </div>
       <div>
         <h4>Resources</h4>

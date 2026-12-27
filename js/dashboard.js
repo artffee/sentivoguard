@@ -10,7 +10,7 @@ SG.router.register('dashboard', async view => {
     el('div', { class: 'hero-actions' },
       el('button', { class: 'btn btn-primary', onclick: () => SG.router.go('diskscan') }, 'Scan my PC'),
       el('button', { class: 'btn btn-ghost', onclick: () => SG.router.go('quarantine') }, 'Review quarantine'),
-      el('button', { class: 'btn btn-ghost', onclick: () => SG.router.go('settings') }, 'Settings & license')),
+      el('button', { class: 'btn btn-ghost', onclick: () => SG.router.go('settings') }, 'Settings')),
     el('p', {}, scan ? 'Last scan: ' + new Date(scan.at).toLocaleString() + ' · ' + scan.verdict + ' · ' + scan.files + ' files · ' + scan.findings + ' findings' : 'No completed scan recorded on this device.')));
   const actions = [
     ['instinct', 'Inspect a package or repository', 'Pattern-based checks for scripts, packages, images and extensions.'],
@@ -22,7 +22,7 @@ SG.router.register('dashboard', async view => {
   ];
   view.append(el('div', { class: 'tools-grid', style: 'margin-top:20px' }, ...actions.map(([route,title,description]) =>
     el('button', { class: 'tool-card', onclick: () => SG.router.go(route) }, el('h3', {}, title), el('p', {}, description)))));
-  view.append(el('p', { class: 'muted' }, 'VPN, messaging, file transfer and hotspot sharing are in development. Windows status tools currently inspect settings; they do not change firewall or DNS rules.'));
+  view.append(el('p', { class: 'muted' }, 'Earlier VPN indicators were simulated. SentivoGuard does not encrypt your traffic. Chat, transfer and hotspot sharing are unavailable. Windows status tools currently inspect settings; they do not change firewall or DNS rules.'));
   if (!online) { status.textContent = 'Local service unavailable. Restart the desktop app to run scans.'; return; }
   try {
     const r = await fetch('/api/realtime/status').then(r => r.json());

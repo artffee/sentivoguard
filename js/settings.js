@@ -158,104 +158,17 @@ SG.router.register("settings", function (view) {
     SG.router.go("settings");
   }
 
-  // ── License card ──
-  const licInfo = SG.license.info();
-  const licCard = el("div", { class: "card", style: "margin-top: 14px;" },
-    el("div", { class: "between", style: "margin-bottom: 14px;" },
-      el("div", {},
-        el("h4", { class: "card-title" }, "License key"),
-        el("p", { class: "card-sub" },
-          licInfo.licensed
-            ? "Licensed to " + licInfo.email + " · " + licInfo.daysLeft + " days remaining."
-            : "Copy your current license from the Members page to activate paid features.")
-      ),
-      el("span", {
-        class: "tag " + (licInfo.licensed ? "tag-ok" : "tag-warn")
-      }, licInfo.licensed ? capitalize(licInfo.plan) + " · ACTIVE" : "FREE")
-    ),
-
-    licInfo.licensed
-      ? el("div", {},
-          el("div", {
-            class: "field-value",
-            style: "background: var(--bg-3);"
-          },
-            el("span", { class: "mono", style: "font-size: 11px;" },
-              SG.store.get("license", {}).token?.slice(0, 32) + "…"),
-            el("button", {
-              class: "btn btn-sm btn-danger",
-              onclick: () => {
-                if (!confirm("Remove the active license? The app will revert to Free tier.")) return;
-                SG.license.deactivate();
-                SG.router.go("settings");
-              }
-            }, "Deactivate")
-          )
-        )
-      : el("div", { id: "lic-input-wrap" },
-          (() => {
-            const ta = document.createElement("textarea");
-            ta.id = "lic-input";
-            ta.rows = 3;
-            ta.placeholder = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.…";
-            ta.style.cssText =
-              "width: 100%; background: var(--bg-3); border: 1px solid var(--bg-4); " +
-              "color: var(--fg-0); padding: 10px 12px; border-radius: 6px; " +
-              "font-family: var(--font-mono); font-size: 11px; resize: vertical;";
-            return ta;
-          })(),
-          el("div", { id: "lic-error", class: "tag tag-danger hidden", style: "margin-top: 8px;" }),
-          el("div", { class: "row", style: "gap: 8px; margin-top: 10px;" },
-            el("button", {
-              class: "btn btn-primary",
-              onclick: activateLicense
-            }, "Activate"),
-            el("button", {
-              class: "btn btn-ghost",
-              onclick: () => alert("Sign in at sentivoguard.com/members. After payment is confirmed, copy your license key and paste it here. A connection is needed at least once every three days to refresh paid access.")
-            }, "Where do I get a key?")
-          )
-        )
-  );
-
-  async function activateLicense() {
-    const token = document.getElementById("lic-input").value.trim();
-    const err   = document.getElementById("lic-error");
-    err.classList.add("hidden");
-    if (!token) { err.textContent = "Paste a license key."; err.classList.remove("hidden"); return; }
-    const r = await SG.license.activate(token);
-    if (!r.ok) {
-      err.textContent = "Activation failed: " + (r.error || "unknown") +
-                        (r.detail ? " — " + r.detail : "");
-      err.classList.remove("hidden");
-      return;
-    }
-    SG.router.go("settings");
-  }
-
-  function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
-
-  // ── Account card ──
-  const accountCard = el("div", { class: "card", style: "margin-top: 14px;" },
-    el("h4", { class: "card-title" }, "Account"),
-    el("p", { class: "card-sub" }, "Plan and device settings"),
-    settingRow("Email",        SG.user.email),
-    settingRow("Plan",         SG.user.plan + " · $" + (SG.user.plan === "Plus" ? 49 : SG.user.plan === "Ultimate" ? 99 : SG.user.plan === "Standard" ? 29 : 0) + "/yr"),
-    settingRow("Devices",      String(SG.user.devices) + " of " + (SG.user.plan === "Ultimate" ? "unlimited" : SG.user.plan === "Plus" ? "5" : "3")),
-    settingRow("App version", SG.backend.state.version || window.sentivo?.appVersion || 'Unavailable'),
-
-    el("div", { style: "display:flex; gap:8px; margin-top: 14px;" },
-      el("button", { class: "btn btn-ghost" }, "Manage billing"),
-      el("button", { class: "btn btn-primary" }, "Upgrade to Ultimate")
-    )
-  );
+  const accountCard = el('div', {class:'card'},
+    el('h4', {class:'card-title'}, 'Free Windows beta'),
+    el('p', {}, 'Paid plans are closed. Nova requires your own separately billed Anthropic API key.'),
+    settingRow('App version', SG.backend.state.version || window.sentivo?.appVersion || 'Unavailable'));
 
   // ── Danger zone ──
   const dangerCard = el("div", { class: "card", style: "margin-top: 14px; border-color: rgba(230,57,70,0.25);" },
     el("h4", { class: "card-title", style: "color: var(--danger);" }, "Danger zone"),
     el("p", { class: "card-sub" },
       "These actions wipe local state. Only the renderer's persistence (vault, " +
-      "VPN preferences, Nova history, activity, settings) is affected — the underlying " +
+      "Nova history, activity, settings) is affected — the underlying " +
       "tools and scanner engine are untouched."),
 
     el("div", { style: "display:flex; gap:8px; margin-top: 8px; flex-wrap: wrap;" },
@@ -274,7 +187,7 @@ SG.router.register("settings", function (view) {
     )
   );
 
-  view.append(licCard, apiCard, vtCard, accountCard, dangerCard);
+  view.append(apiCard, vtCard, accountCard, dangerCard);
 
   // ── helpers ──
   function inputEl(attrs) {
@@ -319,7 +232,7 @@ SG.router.register("settings", function (view) {
     SG.router.go("settings");
   }
   function confirmFull() {
-    if (!confirm("Wipe ALL local SentivoGuard state — vault, VPN preferences, Nova history, settings? This cannot be undone.")) return;
+    if (!confirm("Wipe ALL local SentivoGuard state — vault, Nova history, settings? This cannot be undone.")) return;
     SG.store.reset();
     location.reload();
   }

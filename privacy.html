@@ -20,7 +20,7 @@
     </a>
     <div class="nav-links">
       <a href="/#tools">Tools</a>
-      <a href="/#pricing">Pricing</a>
+      <a href="/#download">Release status</a>
       <a href="/blog">Blog</a>
       <a href="/login">Sign in</a>
     </div>
@@ -48,7 +48,7 @@
         <li>We collect: your <b>email</b> (when you sign up) and your <b>license JWT</b> (which contains your email + plan).</li>
         <li>We don't collect: file contents from scans, browsing history, telemetry about how you use the app, or any device fingerprints.</li>
         <li>Disk scans run <b>entirely on your machine</b>. Findings stay on your machine unless you click "↗ VT" (sends only the file's SHA-256 hash to VirusTotal).</li>
-        <li>Nova AI sends <b>only the conversation text you type</b> to Anthropic. Never file contents, never data from other tools.</li>
+        <li>Nova sends conversation history and instructions to Anthropic when you use your own API key. Do not include passwords or private files.</li>
         <li>Cookies are minimal: <code>sg_session</code> (a random session token). It is <code>HttpOnly</code> + <code>Secure</code>.</li>
         <li>Signing out revokes your session. It does not delete your server-side account; contact us for an account data request.</li>
       </ul>
@@ -58,21 +58,14 @@
       <h3>From the marketing site</h3>
       <p>
         Vercel, our hosting provider, logs basic HTTP request metadata (IP,
-        user-agent, timestamp, requested path). We don't run any analytics,
-        tracking pixels, or third-party scripts on the marketing pages.
-      </p>
+        user-agent, timestamp, requested path). The homepage also loads <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a> to measure page views and visitors. Reports may include the referring site, page path, approximate region, browser and device type. This is separate from account cookies and desktop scanning. Links to Have I Been Pwned open its own website, where its privacy practices apply.</p>
 
       <h3>When you sign up</h3>
       <p>
         We collect your email address and a hashed (scrypt) password. These are stored in a private Redis account record, along with email-verification status and billing references. The browser receives only a random session token. Password hashes never appear in cookies. The same account works across browsers. Verification and password-reset links expire after 30 minutes and can be used once.
       </p>
 
-      <h3>When you buy a paid plan</h3>
-      <p>
-        Payments are processed by <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe</a>.
-        We never see your card details — we use signed Stripe webhooks and the subscription status to update the account associated with its Stripe customer ID. We store customer and subscription IDs, plan, payment coverage and billing-review status.
-        Stripe's privacy policy applies to their handling of your payment data.
-      </p>
+      <h3>Past payments</h3><p>Paid checkout is closed. If you previously paid through Stripe, Stripe processes payment and refund data. We may use your email, transaction reference and payment status to locate a purchase and resolve refunds.</p>
 
       <h3>Inside the desktop app</h3>
       <p>
@@ -138,7 +131,7 @@
       <h2>Account storage</h2><p>Redis stores account records, hashed session and action tokens, rate-limit counters, and billing reconciliation records. Session tokens expire after 30 days; action tokens expire after 30 minutes. Billing event identifiers are retained for 90 days to prevent duplicate processing.</p>
       <h2>Cookies</h2>
       <p>The website uses <code>sg_session</code>, an opaque random token with <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite=Lax</code>. It contains no email or password hash. The local desktop server uses a separate <code>sg_local</code> session cookie to protect its loopback API.</p>
-      <p>No tracking cookies, no advertising cookies, no analytics cookies.</p>
+      <p>Vercel Web Analytics does not use tracking cookies. The homepage still collects the page-view information described above.</p>
 
       <h2>Retention</h2>
       <ul>
@@ -152,7 +145,7 @@
       <ul>
         <li><b>Delete your account</b> — contact us to request deletion of your central account record. Signing out only revokes the session.</li>
         <li><b>Get a copy of your data</b> — contact us to request your account data. Never share session cookies or license keys.</li>
-        <li><b>Cancel a paid plan</b> — Stripe customer portal handles this. Email us if you need help.</li>
+        <li><b>Cancel a paid plan</b> — Contact us about any past payment or renewal.</li>
         <li><b>Erase a Stripe record</b> — email us with your customer ID and we'll request deletion within Stripe's retention rules.</li>
       </ul>
 
@@ -202,7 +195,7 @@
       <div>
         <h4>Product</h4>
         <a href="/#tools">Tools</a>
-        <a href="/#pricing">Pricing</a>
+        <a href="/#download">Release status</a>
         <a href="/members">Members</a>
       </div>
       <div>

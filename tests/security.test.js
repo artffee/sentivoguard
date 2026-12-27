@@ -97,7 +97,7 @@ test('checkout without Stripe never mints a license',async()=>{
   finally{process.env.STRIPE_SECRET_KEY=key;}
 });
 test('checkout requires login and verified email',async()=>{
-  assert.equal((await invoke(require('../api/checkout'),req({plan:'plus'}))).status,401);
+  assert.equal((await invoke(require('../api/checkout'),req({plan:'plus'}))).status,410);
   const user=await account();await assert.rejects(()=>B.checkout(user,'plus',fakeStripe()),/verify_email/);
 });
 test('paid checkout activates the account and issues a short license',async()=>{
@@ -291,20 +291,6 @@ test('cached checkout and subscription must belong to the signed-in customer', a
   stripe.session.customer = user.stripeCustomer; stripe.sub.customer = 'cus_someone_else'; stripe.sub.status = 'canceled';
   await assert.rejects(() => B.checkout(user, 'plus', stripe), /billing_unavailable/);
 });
-test('checkout rereads account state after acquiring the lease', async t => {
-  const user = await billingUser(); const cookie = 'sg_session=' + await U.createSession(user);
-  const originalCreate = store.create, originalCheckout = B.checkout;
-  store.create = async (key, value, ...args) => {
-    const result = await originalCreate(key, value, ...args);
-    if (key.startsWith('checkout-lock:')) await U.updateUser(user.email, {billing:{subscription:'sub_just_paid',status:'active'}});
-    return result;
-  };
-  B.checkout = customer => originalCheckout(customer, 'plus', fakeStripe());
-  t.after(() => { store.create=originalCreate; B.checkout=originalCheckout; });
-  const r = await invoke(require('../api/checkout'), req({plan:'plus'}, cookie));
-  assert.equal(r.body.error, 'billing_already_active');
-  assert.equal(await store.get('checkout-lock:' + U.digest(user.email)), null);
-});
 test('validly signed live webhook is rejected by a test deployment without marking it complete', async t => {
   const Stripe = require('stripe'); const sdk = new Stripe('rk_test_fixture');
   const original = B.client; B.client = () => sdk; t.after(() => {B.client=original;});
@@ -340,26 +326,39 @@ test('invalid canonical origins keep checkout and the customer portal unavailabl
   }
 });
 
-test('old installer URLs stay unavailable until release approval explicitly enables downloads', async t => {
-  const user=await account(); const cookie='sg_session='+await U.createSession(user);
-  environment(t,{SG_DOWNLOAD_ENABLED:undefined});
-  const request={method:'GET',headers:{cookie}};
-  const blocked=await invoke(require('../api/download'),request);
-  assert.equal(blocked.status,503); assert.equal(blocked.headers.location,undefined);
-  assert.equal((await invoke(require('../api/auth/me'),request)).body.downloadAvailable,false);
-  assert.equal(B.ready(),false);
-  process.env.SG_DOWNLOAD_ENABLED='true';
-  const enabled=await invoke(require('../api/download'),request);
-  assert.equal(enabled.status,302); assert.equal(enabled.headers.location,process.env.SG_DOWNLOAD_URL);
-  assert.equal((await invoke(require('../api/auth/me'),request)).body.downloadAvailable,true);
-  assert.equal((await invoke(require('../api/download'),{method:'GET',headers:{}})).status,401);
-});
-test('malformed, insecure or credential-bearing download URLs cannot enable checkout or redirects', async t => {
-  const user=await account(); const cookie='sg_session='+await U.createSession(user);
-  environment(t,{SG_DOWNLOAD_ENABLED:'true',SG_DOWNLOAD_URL:undefined});
-  for(const url of ['not a URL','http://downloads.invalid/app.exe','https://user:password@downloads.invalid/app.exe']) {
-    process.env.SG_DOWNLOAD_URL=url;
-    const r=await invoke(require('../api/download'),{method:'GET',headers:{cookie}});
-    assert.equal(r.status,503); assert.equal(r.headers.location,undefined); assert.equal(B.ready(),false);
+test('all sales and installer routes stay closed even with complete provider settings', async () => {
+  const user = await billingUser();
+  const cookie = 'sg_session=' + await U.createSession(user);
+  for (const plan of ['standard','plus','ultimate','lifetime','free']) {
+    for (const path of ['checkout','license/key','download','license/verify']) {
+      const request = req({plan},cookie);
+      if (path === 'download') request.method = 'GET';
+      const response = await invoke(require('../api/'+path),request);
+      assert.equal(response.status,path === 'license/verify' ? 403 : 410);
+      assert.equal(response.body.ok,false);
+      assert.equal(response.body.token,undefined);
+      assert.equal(response.headers.location,undefined);
+    }
   }
+  const me = await invoke(require('../api/auth/me'),{method:'GET',headers:{cookie}});
+  assert.equal(me.body.downloadAvailable,false);
+  assert.equal(me.body.billing.available,false);
+  assert.equal(me.body.licenseAvailable,false);
+  assert.equal(me.body.billing.portalAvailable,true);
+});
+
+test('free homepage corrects old VPN claims and discloses analytics in privacy', () => {
+  const read = name => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', name), 'utf8');
+  const home = read('landing.html');
+  assert.match(home, /simulated VPN connection/i);
+  assert.doesNotMatch(home + read('web/home.js') + read('web/members.js'), /NordVPN|Malwarebytes|1Password|\/api\/checkout|1M tokens|\$29/i);
+  assert.match(read('privacy.html'), /Vercel Web Analytics/);
+});
+
+test('desktop ships no VPN controls and starts with an empty vault', () => {
+  const read = name => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', name), 'utf8');
+  assert.doesNotMatch(read('index.html'), /data-route=["'](vpn|chat|transfer|hotspot)["']|js\/vpn\.js/i);
+  assert.doesNotMatch(read('js/vpn.js'), /register\(|protected/i);
+  assert.match(read('js/dashboard.js'), /does not encrypt your traffic/i);
+  assert.match(read('js/data.js'), /const vaultDefault = \[\];/);
 });

@@ -1,3 +1,5 @@
+> **Sales suspended.** Checkout, license issuance, renewal and downloads are closed in code. The provider setup below is historical reference only. Changing flags cannot reopen these routes. Never distribute older demo installers.
+
 # Deployment and migration for version 2.2.1
 
 ## Prepared configuration

@@ -18,10 +18,10 @@ console.log(JSON.stringify({
     webhookSecretPresent: !!process.env.STRIPE_WEBHOOK_SECRET,
     matchingLicenseSigningPair: L.canIssue(),
     httpsDownloadPresent: https(process.env.SG_DOWNLOAD_URL),
-    installerDownloadEnabled: D.ready(),
+    installerDownloadEnabled: false,
     customerPortalConfigured: B.portalReady(),
-    newSalesEnabled: process.env.SG_BILLING_ENABLED === 'true'
+    newSalesEnabled: false
   },
-  checkoutConfigured: B.ready(),
+  checkoutConfigured: false,
   note: 'Presence checks only. Price, portal, credentials, email delivery, Redis isolation and the installed release still require provider and end-to-end verification.'
 }, null, 2));

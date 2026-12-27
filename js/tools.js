@@ -19,7 +19,7 @@ function fmtDate(s) {
 }
 
 const placeholders = [
-  { id: "block",    title: "SentivoBlock",    sub: "DNS-level ad and tracker blocker", icon: "⊘",
+  { id: "block",    title: "SentivoBlock",    sub: "Hosts file · read-only", icon: "⊘",
     real: true,
     body: [
       ["Hosts file", "—"],
@@ -38,7 +38,7 @@ const placeholders = [
       ];
     },
     desc: "Reads your real <span class='mono'>hosts</span> file and reports how many block-style mappings are " +
-          "active. Editing the hosts file requires admin and is handled by the desktop app." },
+          "active. This view does not block ads, change DNS or edit the hosts file." },
 
   { id: "wall",     title: "SentivoWall",     sub: "Windows Firewall live status", icon: "▤",
     real: true,
@@ -60,7 +60,7 @@ const placeholders = [
       ];
     },
     desc: "Live read of your Windows Defender Firewall — counts of enabled rules, profiles, and how many of those " +
-          "rules are explicit blocks. Rule editing happens locally in the desktop app." },
+          "rules are explicit blocks. This view cannot edit rules or block traffic." },
 
   { id: "defend",   title: "SentivoDefend",   sub: "Windows Defender real-time status", icon: "⌬",
     real: true,
@@ -85,29 +85,6 @@ const placeholders = [
     },
     desc: "Live <span class='mono'>Get-MpComputerStatus</span> + <span class='mono'>Get-MpPreference</span> " +
           "from Windows Defender — real-time protection state, definition version, last scan time, exclusion count." },
-
-  { id: "chat",     title: "SentivoChat",     sub: "End-to-end encrypted messaging (coming soon)", icon: "▭",
-    comingSoon: true,
-    body: [
-      ["Encryption",      "NaCl / Curve25519"],
-      ["Server stores",   "Ciphertext only"],
-      ["Forward secrecy", "Per session"],
-      ["Status",          "In development"]
-    ],
-    desc: "Zero-knowledge messaging between SentivoGuard users. Signal-Protocol-style ratcheting, per-message keys. " +
-          "Backend infrastructure is in development — UI shown is the planned design." },
-
-  { id: "transfer", title: "SentivoTransfer", sub: "Encrypted P2P file transfer (coming soon)", icon: "⇌",
-    tier: "Ultimate",
-    comingSoon: true,
-    body: [
-      ["Max file size",          "Unlimited"],
-      ["Encryption",             "AES-256-GCM"],
-      ["Files stored on server", "Never"],
-      ["Status",                 "In development"]
-    ],
-    desc: "Encrypted peer-to-peer file transfer. One-time keys per transfer. Relay servers handle NAT traversal " +
-          "but never decrypt. Backend infrastructure is in development." },
 
   { id: "dns",      title: "SentivoDNS",      sub: "Live DNS resolver + DoH latency probe", icon: "⌖",
     real: true,
@@ -139,20 +116,8 @@ const placeholders = [
     desc: "Live <span class='mono'>Get-DnsClientServerAddress</span> read of your active DNS resolvers, plus " +
           "real-time latency probes against Cloudflare 1.1.1.1, Google 8.8.8.8, and Quad9 9.9.9.9 over DoH." },
 
-  { id: "hotspot",  title: "SentivoHotspot",  sub: "WiFi hotspot with VPN sharing (coming soon)", icon: "⌒",
-    tier: "Ultimate",
-    comingSoon: true,
-    body: [
-      ["Hotspot name",      "Sentivo-Guarded"],
-      ["VPN inheritance",   "Planned"],
-      ["Ad blocking",       "Inherited"],
-      ["Status",            "In development"]
-    ],
-    desc: "Turns your PC into a protected WiFi access point. Phones, tablets, smart TVs inherit your VPN, " +
-          "ad blocker, and DNS settings. Backend integration in development." },
-
   { id: "drivers",  title: "SentivoDrivers",  sub: "Live driver enumeration + signing audit", icon: "⚙",
-    tier: "Ultimate",
+
     real: true,
     body: [
       ["Total drivers", "—"],
@@ -253,9 +218,9 @@ SG.router.register("nova", function (view) {
   view.append(
     el("div", { class: "placeholder" },
       el("div", { class: "placeholder-icon" }, "★"),
-      el("h3", {}, "Nova AI is ready"),
+      el("h3", {}, "Nova explanations"),
       el("p", {},
-        "Ask Nova anything about cybersecurity, threats, scan results, or any of the 14 SentivoGuard tools. " +
+        "Bring your own Anthropic API key. Anthropic charges separately. No credits are included. " +
         "The chat panel is open at the bottom-right."),
       el("div", { class: "tag-row" },
         el("span", { class: "tag tag-plus" }, "Your API key required"),
